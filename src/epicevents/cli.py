@@ -14,9 +14,9 @@ from epicevents.employees import (
     delete_employee,
 )
 from epicevents.models import Employee
-from epicevents.permissions import require_role, PermissionDenied
+from epicevents.permissions import require_role, require_read, PermissionDenied
 from contextlib import contextmanager
-from epicevents import auth, session_store
+from epicevents import auth, reads, session_store
 from keyring.errors import KeyringError
 
 from epicevents.database import check_connection, make_engine
@@ -202,6 +202,81 @@ def employee_delete_command(employee_id):
         click.confirm("Delete this employee?", abort=True)
         delete_employee(session, actor, employee)
     click.echo("Employee deleted.")
+
+
+@contextmanager
+def read_session():
+    """Open an authenticated read-only application operation."""
+    try:
+        engine = make_engine()
+        try:
+            with Session(engine) as session:
+                actor = auth.authenticate(session, session_store.read_token())
+                require_read(actor)
+                yield session, actor
+        finally:
+            engine.dispose()
+    except (auth.AuthError, PermissionDenied) as error:
+        raise click.ClickException(str(error)) from None
+    except (RuntimeError, SQLAlchemyError, KeyringError):
+        raise click.ClickException("Read operation unavailable.") from None
+
+
+@cli.command("client-list")
+def client_list_command():
+    """List all clients."""
+    with read_session() as (session, actor):
+        rows = reads.list_clients(session, actor)
+        for client in rows:
+            click.echo(
+                f"{client.id} | {client.full_name} | {client.email} | "
+                f"{client.phone} | {client.company_name} | "
+                f"{client.created_at} | {client.updated_at} | "
+                f"{client.sales_contact.full_name}"
+            )
+        if not rows:
+            click.echo("No clients found.")
+
+
+@cli.command("contract-list")
+@click.option("--unsigned", is_flag=True)
+@click.option("--unpaid", is_flag=True)
+def contract_list_command(unsigned, unpaid):
+    """List contracts; commercial users may filter unsigned or unpaid ones."""
+    with read_session() as (session, actor):
+        rows = reads.list_contracts(session, actor, unsigned=unsigned, unpaid=unpaid)
+        for contract in rows:
+            click.echo(
+                f"{contract.id} | {contract.client.full_name} | "
+                f"{contract.sales_contact.full_name} | {contract.total_amount} | "
+                f"{contract.remaining_amount} | {contract.created_at} | "
+                f"Signed: {contract.is_signed}"
+            )
+        if not rows:
+            click.echo("No contracts found.")
+
+
+@cli.command("event-list")
+@click.option("--unassigned", is_flag=True)
+@click.option("--assigned-to-me", is_flag=True)
+def event_list_command(unassigned, assigned_to_me):
+    """List events with role-specific assignment filters."""
+    with read_session() as (session, actor):
+        rows = reads.list_events(
+            session, actor, unassigned=unassigned, assigned_to_me=assigned_to_me
+        )
+        for event in rows:
+            client = event.contract.client
+            support = event.support_contact
+            click.echo(
+                f"{event.id} | {event.name} | Contract: {event.contract_id} | "
+                f"{client.full_name} | {client.email} | {client.phone} | "
+                f"{event.starts_at} | {event.ends_at} | {event.location} | "
+                f"{event.attendees} | {event.notes or ''} | "
+                f"{support.full_name if support else 'Unassigned'}"
+            )
+        if not rows:
+            click.echo("No events found.")
 
 
 if __name__ == "__main__":
