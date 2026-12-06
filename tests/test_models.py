@@ -12,6 +12,7 @@ def test_expected_tables_are_registered():
         "clients",
         "contracts",
         "events",
+        "auth_sessions",
     }
 
 

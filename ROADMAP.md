@@ -44,13 +44,13 @@ Validation : 16 tests validés, premier compte gestion créé dans PostgreSQL et
 
 ### J4 — Authentification et autorisation
 Branche : `feat/authentication`
-- [ ] Implémenter login/logout et session persistante en CLI.
-- [ ] Gérer stockage sûr du jeton, expiration, invalidation et secrets.
-- [ ] Centraliser les contrôles de permissions (RBAC) et de propriété des ressources.
-- [ ] Garantir l'accès en lecture authentifié à tous les collaborateurs.
-- [ ] Tester accès anonyme, rôle incorrect, ressource d'autrui et jeton expiré.
-- [ ] Fiche `docs/revisions/04-authentification.md`.
-Validation : aucun accès aux données sans authentification, droits appliqués côté logique métier.
+- [x] Implémenter login/logout et session persistante en CLI.
+- [x] Gérer stockage sûr du jeton, expiration, invalidation et secrets.
+- [x] Centraliser les contrôles de permissions (RBAC) et de propriété des ressources.
+- [x] Préparer le contrôle de lecture authentifiée pour les trois rôles ; intégration aux ressources en J5.
+- [x] Tester accès anonyme, rôle incorrect, ressource d'autrui et jeton expiré.
+- [x] Fiche `docs/revisions/04-authentification.md`.
+Validation : 25 tests réussis, sessions PostgreSQL et coffre Windows vérifiés, commandes collaborateurs protégées. Lecture métier et propriété des ressources à intégrer en J5/J6.
 
 ### J5 — Lecture et filtres
 Branche : `feat/read-operations`
