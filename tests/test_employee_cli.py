@@ -41,13 +41,21 @@ def environment(monkeypatch):
 
 def test_management_cli_lifecycle(environment):
     runner, password, _ = environment
-    result = runner.invoke(cli.cli, ["login", "--email", "admin@example.test"],
-                           input=password + "\n")
+    result = runner.invoke(
+        cli.cli, ["login", "--email", "admin@example.test"], input=password + "\n"
+    )
     assert result.exit_code == 0, result.output
     result = runner.invoke(
         cli.cli,
-        ["employee-create", "--name", "Support", "--email", "support@example.test",
-         "--department", "support"],
+        [
+            "employee-create",
+            "--name",
+            "Support",
+            "--email",
+            "support@example.test",
+            "--department",
+            "support",
+        ],
         input=password + "\n" + password + "\n",
     )
     assert result.exit_code == 0, result.output
@@ -66,8 +74,15 @@ def test_management_cli_denies_anonymous_and_sales(environment):
     runner, password, sales_id = environment
     commands = [
         ["employee-list"],
-        ["employee-create", "--name", "Other", "--email", "other@example.test",
-         "--department", "support"],
+        [
+            "employee-create",
+            "--name",
+            "Other",
+            "--email",
+            "other@example.test",
+            "--department",
+            "support",
+        ],
         ["employee-update", str(sales_id), "--name", "Unauthorized"],
         ["employee-delete", str(sales_id)],
     ]
@@ -75,8 +90,9 @@ def test_management_cli_denies_anonymous_and_sales(environment):
         result = runner.invoke(cli.cli, command)
         assert result.exit_code != 0
         assert "Login required" in result.output
-    result = runner.invoke(cli.cli, ["login", "--email", "sales@example.test"],
-                           input=password + "\n")
+    result = runner.invoke(
+        cli.cli, ["login", "--email", "sales@example.test"], input=password + "\n"
+    )
     assert result.exit_code == 0, result.output
     for command in commands:
         result = runner.invoke(cli.cli, command)
