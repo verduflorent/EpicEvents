@@ -151,3 +151,17 @@ class Event(Base):
     support_contact: Mapped[Employee | None] = relationship(
         back_populates="assigned_events", foreign_keys=[support_contact_id]
     )
+
+
+class AuthSession(Base):
+    """A revocable session; only the token digest is stored."""
+
+    __tablename__ = "auth_sessions"
+
+    token_hash: Mapped[str] = mapped_column(String(64), primary_key=True)
+    employee_id: Mapped[int] = mapped_column(
+        ForeignKey("employees.id", ondelete="CASCADE"), nullable=False
+    )
+    expires_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False
+    )
