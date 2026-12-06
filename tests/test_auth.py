@@ -21,8 +21,12 @@ def accounts():
             session, "Manager", "manager@example.test", "secure-password"
         )
         sales = create_employee(
-            session, manager, "Sales", "sales@example.test", "secure-password",
-            "commercial"
+            session,
+            manager,
+            "Sales",
+            "sales@example.test",
+            "secure-password",
+            "commercial",
         )
         yield session, manager, sales
     engine.dispose()
@@ -37,10 +41,13 @@ def test_login_stores_only_digest(accounts):
     assert auth.authenticate(session, token).id == manager.id
 
 
-@pytest.mark.parametrize("email,password", [
-    ("missing@example.test", "secure-password"),
-    ("manager@example.test", "wrong-password"),
-])
+@pytest.mark.parametrize(
+    "email,password",
+    [
+        ("missing@example.test", "secure-password"),
+        ("manager@example.test", "wrong-password"),
+    ],
+)
 def test_invalid_credentials(accounts, email, password):
     session, _, _ = accounts
     with pytest.raises(auth.AuthError, match="Invalid credentials"):
