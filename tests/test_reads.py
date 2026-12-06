@@ -64,8 +64,10 @@ def data(monkeypatch):
         session.add(first)
         session.flush()
         ids = [manager.id, sales.id, support.id]
-        tokens = [auth.login(session, user.email, password) for user in
-                  (manager, sales, support)]
+        tokens = [
+            auth.login(session, user.email, password)
+            for user in (manager, sales, support)
+        ]
     monkeypatch.setattr(cli, "make_engine", lambda: engine)
     monkeypatch.setattr(engine, "dispose", lambda: None)
     yield engine, ids, tokens
