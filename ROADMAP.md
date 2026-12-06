@@ -54,12 +54,12 @@ Validation : 25 tests réussis, sessions PostgreSQL et coffre Windows vérifiés
 
 ### J5 — Lecture et filtres
 Branche : `feat/read-operations`
-- [ ] Lire/lister clients, contrats et événements.
-- [ ] Ajouter filtres : événements sans support, événements assignés à l'utilisateur, contrats non signés, contrats impayés.
-- [ ] Implémenter une couche de services/repositories séparée de la CLI.
-- [ ] Tester les lectures autorisées, filtres et absence d'injection SQL.
-- [ ] Fiche `docs/revisions/05-lecture.md`.
-Validation : lecture globale authentifiée et filtres corrects.
+- [x] Lire/lister clients, contrats et événements.
+- [x] Ajouter filtres : événements sans support, événements assignés à l'utilisateur, contrats non signés, contrats impayés.
+- [x] Implémenter une couche de services/repositories séparée de la CLI.
+- [x] Tester les lectures autorisées, filtres et absence d'injection SQL.
+- [x] Fiche `docs/revisions/05-lecture.md`.
+Validation : 29 tests réussis, Ruff et Black conformes. Lectures et filtres vérifiés sur SQLite temporaire ; validation métier PostgreSQL à poursuivre en J6. Test d'injection via la connexion.
 
 ### J6 — CRUD métier et règles d'accès
 Branche : `feat/crud-operations`
