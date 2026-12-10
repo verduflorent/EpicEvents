@@ -16,7 +16,7 @@ from epicevents.employees import (
 from epicevents.models import Employee
 from epicevents.permissions import require_role, require_read, PermissionDenied
 from contextlib import contextmanager
-from epicevents import auth, reads, session_store
+from epicevents import auth, clients, reads, session_store
 from keyring.errors import KeyringError
 
 from epicevents.database import check_connection, make_engine
@@ -277,6 +277,54 @@ def event_list_command(unassigned, assigned_to_me):
             )
         if not rows:
             click.echo("No events found.")
+
+
+@contextmanager
+def write_session():
+    """Resolve the authenticated actor and commit successful writes."""
+    try:
+        engine = make_engine()
+        try:
+            with Session(engine) as session, session.begin():
+                actor = auth.authenticate(session, session_store.read_token())
+                yield session, actor
+        finally:
+            engine.dispose()
+    except (auth.AuthError, PermissionDenied, clients.ClientError) as error:
+        raise click.ClickException(str(error)) from None
+    except (RuntimeError, SQLAlchemyError, KeyringError):
+        raise click.ClickException("Write operation unavailable.") from None
+
+
+@cli.command("client-create")
+@click.option("--name", required=True)
+@click.option("--email", required=True)
+@click.option("--phone", required=True)
+@click.option("--company", required=True)
+def client_create_command(name, email, phone, company):
+    """Create a client assigned to the authenticated commercial."""
+    with write_session() as (session, actor):
+        client = clients.create_client(
+            session, actor, name=name, email=email, phone=phone, company=company
+        )
+        client_id = client.id
+    click.echo(f"Client created: {client_id}")
+
+
+@cli.command("client-update")
+@click.argument("client_id", type=int)
+@click.option("--name")
+@click.option("--email")
+@click.option("--phone")
+@click.option("--company")
+def client_update_command(client_id, name, email, phone, company):
+    """Update a client owned by the authenticated commercial."""
+    with write_session() as (session, actor):
+        clients.update_client(
+            session, actor, client_id, name=name, email=email,
+            phone=phone, company=company
+        )
+    click.echo("Client updated.")
 
 
 if __name__ == "__main__":
