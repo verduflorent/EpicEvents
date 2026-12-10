@@ -18,8 +18,14 @@ def validate_fields(name, starts_at, ends_at, location, attendees):
         raise EventError("Invalid event name or location.")
     if not isinstance(starts_at, datetime) or not isinstance(ends_at, datetime):
         raise EventError("Invalid event dates.")
-    starts_at = starts_at.replace(tzinfo=timezone.utc) if starts_at.tzinfo is None else starts_at
-    ends_at = ends_at.replace(tzinfo=timezone.utc) if ends_at.tzinfo is None else ends_at
+    starts_at = (
+        starts_at.replace(tzinfo=timezone.utc)
+        if starts_at.tzinfo is None
+        else starts_at
+    )
+    ends_at = (
+        ends_at.replace(tzinfo=timezone.utc) if ends_at.tzinfo is None else ends_at
+    )
     if ends_at <= starts_at:
         raise EventError("Event end must follow its start.")
     if type(attendees) is not int or not 0 <= attendees <= 2147483647:
@@ -27,8 +33,18 @@ def validate_fields(name, starts_at, ends_at, location, attendees):
     return name, starts_at, ends_at, location, attendees
 
 
-def create_event(session: Session, actor: Employee, contract_id: int, *,
-                 name, starts_at, ends_at, location, attendees, notes=None):
+def create_event(
+    session: Session,
+    actor: Employee,
+    contract_id: int,
+    *,
+    name,
+    starts_at,
+    ends_at,
+    location,
+    attendees,
+    notes=None,
+):
     require_role(actor, "commercial")
     contract = session.get(Contract, contract_id)
     if contract is None:
@@ -39,16 +55,34 @@ def create_event(session: Session, actor: Employee, contract_id: int, *,
     name, starts_at, ends_at, location, attendees = validate_fields(
         name, starts_at, ends_at, location, attendees
     )
-    event = Event(contract_id=contract.id, name=name, starts_at=starts_at,
-                  ends_at=ends_at, location=location, attendees=attendees, notes=notes)
+    event = Event(
+        contract_id=contract.id,
+        name=name,
+        starts_at=starts_at,
+        ends_at=ends_at,
+        location=location,
+        attendees=attendees,
+        notes=notes,
+    )
     session.add(event)
     session.flush()
     return event
 
 
-def update_event(session: Session, actor: Employee, event_id: int, *,
-                 name=None, starts_at=None, ends_at=None, location=None,
-                 attendees=None, notes=None, support_id=None, unassign=False):
+def update_event(
+    session: Session,
+    actor: Employee,
+    event_id: int,
+    *,
+    name=None,
+    starts_at=None,
+    ends_at=None,
+    location=None,
+    attendees=None,
+    notes=None,
+    support_id=None,
+    unassign=False,
+):
     require_role(actor, "gestion", "support")
     event = session.get(Event, event_id)
     if event is None:

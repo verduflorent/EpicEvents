@@ -14,8 +14,13 @@ from epicevents.permissions import PermissionDenied
 
 
 START = datetime(2030, 1, 1, 10, tzinfo=timezone.utc)
-FIELDS = dict(name="Demo Event", starts_at=START,
-              ends_at=START + timedelta(hours=2), location="Hall", attendees=20)
+FIELDS = dict(
+    name="Demo Event",
+    starts_at=START,
+    ends_at=START + timedelta(hours=2),
+    location="Hall",
+    attendees=20,
+)
 
 
 @pytest.fixture
@@ -27,21 +32,38 @@ def environment(monkeypatch):
         manager = bootstrap_manager(session, "Manager", "admin@example.test", password)
         users = [manager]
         for name, role in (
-            ("Sales", "commercial"), ("Other", "commercial"),
-            ("Support", "support"), ("OtherSupport", "support"),
+            ("Sales", "commercial"),
+            ("Other", "commercial"),
+            ("Support", "support"),
+            ("OtherSupport", "support"),
         ):
-            users.append(create_employee(
-                session, manager, name, name.lower() + "@example.test", password, role
-            ))
+            users.append(
+                create_employee(
+                    session,
+                    manager,
+                    name,
+                    name.lower() + "@example.test",
+                    password,
+                    role,
+                )
+            )
         client = clients.create_client(
-            session, users[1], name="Demo", email="demo@example.test",
-            phone="0123456789", company="Demo"
+            session,
+            users[1],
+            name="Demo",
+            email="demo@example.test",
+            phone="0123456789",
+            company="Demo",
         )
         ids = []
         for signed in (True, False):
             contract = contracts.create_contract(
-                session, manager, client.id, total_amount="100",
-                remaining_amount="50", is_signed=signed
+                session,
+                manager,
+                client.id,
+                total_amount="100",
+                remaining_amount="50",
+                is_signed=signed,
             )
             ids.append(contract.id)
         tokens = [auth.login(session, user.email, password) for user in users]
@@ -92,10 +114,16 @@ def test_event_assignment_and_update(environment):
         assert event.support_contact_id is None
 
 
-@pytest.mark.parametrize("changes", [
-    {"name": " "}, {"location": ""}, {"attendees": -1},
-    {"ends_at": START}, {"attendees": 2147483648},
-])
+@pytest.mark.parametrize(
+    "changes",
+    [
+        {"name": " "},
+        {"location": ""},
+        {"attendees": -1},
+        {"ends_at": START},
+        {"attendees": 2147483648},
+    ],
+)
 def test_invalid_event_fields(environment, changes):
     engine, tokens, ids = environment
     with Session(engine) as session, session.begin():
@@ -108,9 +136,18 @@ def test_event_cli(environment, monkeypatch):
     engine, tokens, ids = environment
     runner = CliRunner()
     command = [
-        "event-create", str(ids[0]), "--name", "Demo Event",
-        "--start", "2030-01-01T10:00:00", "--end", "2030-01-01T12:00:00",
-        "--location", "Hall", "--attendees", "20",
+        "event-create",
+        str(ids[0]),
+        "--name",
+        "Demo Event",
+        "--start",
+        "2030-01-01T10:00:00",
+        "--end",
+        "2030-01-01T12:00:00",
+        "--location",
+        "Hall",
+        "--attendees",
+        "20",
     ]
     monkeypatch.setattr(session_store, "read_token", lambda: None)
     assert "Login required" in runner.invoke(cli.cli, command).output
@@ -121,7 +158,9 @@ def test_event_cli(environment, monkeypatch):
         event_id = str(session.scalar(select(Event)).id)
         support_id = str(auth.authenticate(session, tokens[3]).id)
     monkeypatch.setattr(session_store, "read_token", lambda: tokens[0])
-    result = runner.invoke(cli.cli, ["event-update", event_id, "--support-id", support_id])
+    result = runner.invoke(
+        cli.cli, ["event-update", event_id, "--support-id", support_id]
+    )
     assert result.exit_code == 0, result.output
     monkeypatch.setattr(session_store, "read_token", lambda: tokens[3])
     result = runner.invoke(cli.cli, ["event-update", event_id, "--notes", "Ready"])

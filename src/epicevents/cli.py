@@ -389,8 +389,15 @@ def event_create_command(contract_id, name, start, end, location, attendees, not
     """Create an event for an owned, signed contract (commercial only)."""
     with write_session() as (session, actor):
         event = events.create_event(
-            session, actor, contract_id, name=name, starts_at=start, ends_at=end,
-            location=location, attendees=attendees, notes=notes
+            session,
+            actor,
+            contract_id,
+            name=name,
+            starts_at=start,
+            ends_at=end,
+            location=location,
+            attendees=attendees,
+            notes=notes,
         )
         event_id = event.id
     click.echo(f"Event created: {event_id}")
@@ -412,9 +419,17 @@ def event_update_command(
     """Update an event; only management can change its assignment."""
     with write_session() as (session, actor):
         events.update_event(
-            session, actor, event_id, name=name, starts_at=start, ends_at=end,
-            location=location, attendees=attendees, notes=notes,
-            support_id=support_id, unassign=unassign
+            session,
+            actor,
+            event_id,
+            name=name,
+            starts_at=start,
+            ends_at=end,
+            location=location,
+            attendees=attendees,
+            notes=notes,
+            support_id=support_id,
+            unassign=unassign,
         )
     click.echo("Event updated.")
 
