@@ -290,7 +290,12 @@ def write_session():
                 yield session, actor
         finally:
             engine.dispose()
-    except (auth.AuthError, PermissionDenied, clients.ClientError, contracts.ContractError) as error:
+    except (
+        auth.AuthError,
+        PermissionDenied,
+        clients.ClientError,
+        contracts.ContractError,
+    ) as error:
         raise click.ClickException(str(error)) from None
     except (RuntimeError, SQLAlchemyError, KeyringError):
         raise click.ClickException("Write operation unavailable.") from None
@@ -341,8 +346,12 @@ def contract_create_command(client_id, total, remaining, signed):
     """Create a contract (management only)."""
     with write_session() as (session, actor):
         contract = contracts.create_contract(
-            session, actor, client_id,
-            total_amount=total, remaining_amount=remaining, is_signed=signed
+            session,
+            actor,
+            client_id,
+            total_amount=total,
+            remaining_amount=remaining,
+            is_signed=signed,
         )
         contract_id = contract.id
     click.echo(f"Contract created: {contract_id}")
@@ -357,8 +366,12 @@ def contract_update_command(contract_id, total, remaining, signed):
     """Update a contract (management or owning commercial)."""
     with write_session() as (session, actor):
         contracts.update_contract(
-            session, actor, contract_id,
-            total_amount=total, remaining_amount=remaining, is_signed=signed
+            session,
+            actor,
+            contract_id,
+            total_amount=total,
+            remaining_amount=remaining,
+            is_signed=signed,
         )
     click.echo("Contract updated.")
 

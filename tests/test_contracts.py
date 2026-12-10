@@ -26,13 +26,21 @@ def environment(monkeypatch):
         ):
             users.append(
                 create_employee(
-                    session, manager, name, name.lower() + "@example.test",
-                    password, role
+                    session,
+                    manager,
+                    name,
+                    name.lower() + "@example.test",
+                    password,
+                    role,
                 )
             )
         client = clients.create_client(
-            session, users[1], name="Demo", email="demo@example.test",
-            phone="0123456789", company="Demo"
+            session,
+            users[1],
+            name="Demo",
+            email="demo@example.test",
+            phone="0123456789",
+            company="Demo",
         )
         client_id = client.id
         tokens = [auth.login(session, user.email, password) for user in users]
@@ -70,8 +78,16 @@ def test_contract_creation_and_ownership(environment):
 
 @pytest.mark.parametrize(
     "total,remaining",
-    [("-1", "0"), ("100", "-1"), ("100", "101"), ("NaN", "0"),
-     ("Infinity", "0"), ("1.001", "0"), ("10000000000", "0"), ("bad", "0")],
+    [
+        ("-1", "0"),
+        ("100", "-1"),
+        ("100", "101"),
+        ("NaN", "0"),
+        ("Infinity", "0"),
+        ("1.001", "0"),
+        ("10000000000", "0"),
+        ("bad", "0"),
+    ],
 )
 def test_invalid_amounts(total, remaining):
     with pytest.raises(contracts.ContractError):

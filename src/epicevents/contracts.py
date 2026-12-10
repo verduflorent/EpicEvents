@@ -15,12 +15,15 @@ class ContractError(ValueError):
 def validate_amounts(total, remaining):
     try:
         total, remaining = Decimal(str(total)), Decimal(str(remaining))
-        if not all(
-            amount.is_finite()
-            and 0 <= amount <= Decimal("9999999999.99")
-            and amount == amount.quantize(Decimal("0.01"))
-            for amount in (total, remaining)
-        ) or remaining > total:
+        if (
+            not all(
+                amount.is_finite()
+                and 0 <= amount <= Decimal("9999999999.99")
+                and amount == amount.quantize(Decimal("0.01"))
+                for amount in (total, remaining)
+            )
+            or remaining > total
+        ):
             raise ContractError("Invalid contract amounts.")
     except (InvalidOperation, ValueError, TypeError):
         raise ContractError("Invalid contract amounts.") from None
