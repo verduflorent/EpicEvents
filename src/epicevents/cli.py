@@ -321,8 +321,13 @@ def client_update_command(client_id, name, email, phone, company):
     """Update a client owned by the authenticated commercial."""
     with write_session() as (session, actor):
         clients.update_client(
-            session, actor, client_id, name=name, email=email,
-            phone=phone, company=company
+            session,
+            actor,
+            client_id,
+            name=name,
+            email=email,
+            phone=phone,
+            company=company,
         )
     click.echo("Client updated.")
 

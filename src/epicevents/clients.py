@@ -19,8 +19,10 @@ def validate_text(value: str, limit: int) -> str:
 
 def validate_email(value: str) -> str:
     value = validate_text(value, 254).lower()
-    if value.count("@") != 1 or not all(value.split("@")) or any(
-        char.isspace() for char in value
+    if (
+        value.count("@") != 1
+        or not all(value.split("@"))
+        or any(char.isspace() for char in value)
     ):
         raise ClientError("Invalid email.")
     return value

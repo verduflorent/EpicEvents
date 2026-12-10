@@ -34,8 +34,12 @@ def environment(monkeypatch):
         ):
             users.append(
                 create_employee(
-                    session, manager, name, name.lower() + "@example.test",
-                    password, role
+                    session,
+                    manager,
+                    name,
+                    name.lower() + "@example.test",
+                    password,
+                    role,
                 )
             )
         tokens = [auth.login(session, user.email, password) for user in users]
@@ -82,7 +86,9 @@ def test_invalid_client_data(environment):
             clients.create_client(session, actor, **dict(FIELDS, name=" "))
         client = clients.create_client(session, actor, **FIELDS)
         with pytest.raises(clients.ClientError):
-            clients.update_client(session, actor, client.id, name="Changed", email="bad")
+            clients.update_client(
+                session, actor, client.id, name="Changed", email="bad"
+            )
         assert client.full_name == FIELDS["name"]
         with pytest.raises(clients.ClientError):
             clients.update_client(session, actor, 99999, name="Missing")
@@ -92,8 +98,15 @@ def test_client_cli(environment, monkeypatch):
     engine, tokens = environment
     runner = CliRunner()
     command = [
-        "client-create", "--name", FIELDS["name"], "--email", FIELDS["email"],
-        "--phone", FIELDS["phone"], "--company", FIELDS["company"],
+        "client-create",
+        "--name",
+        FIELDS["name"],
+        "--email",
+        FIELDS["email"],
+        "--phone",
+        FIELDS["phone"],
+        "--company",
+        FIELDS["company"],
     ]
     monkeypatch.setattr(session_store, "read_token", lambda: None)
     assert "Login required" in runner.invoke(cli.cli, command).output
