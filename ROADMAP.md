@@ -63,16 +63,16 @@ Validation : 29 tests réussis, Ruff et Black conformes. Lectures et filtres vé
 
 ### J6 — CRUD métier et règles d'accès
 Branche : `feat/crud-operations`
-- [ ] Commercial : créer un client automatiquement attribué, modifier uniquement ses clients.
-- [ ] Gestion : créer et modifier tous les contrats ; commercial : modifier les contrats de ses clients.
-- [ ] Commercial : créer un événement seulement pour un de ses clients dont le contrat est signé.
-- [ ] Gestion : affecter un support et modifier les événements.
-- [ ] Support : modifier uniquement ses événements assignés.
-- [ ] Valider les données, relations, montants et dates ; empêcher les accès hors périmètre.
-- [ ] Vérifier les opérations de suppression explicitement demandées (collaborateurs) ; ne pas inventer d'autres suppressions obligatoires.
-- [ ] Tester chaque permission et les cas limites.
-- [ ] Fiche `docs/revisions/06-crud.md`.
-Validation : toutes les règles métier et autorisations sont couvertes par tests.
+- [x] Commercial : créer un client automatiquement attribué, modifier uniquement ses clients.
+- [x] Gestion : créer et modifier tous les contrats ; commercial : modifier les contrats de ses clients.
+- [x] Commercial : créer un événement seulement pour un de ses clients dont le contrat est signé.
+- [x] Gestion : affecter un support et modifier les événements.
+- [x] Support : modifier uniquement ses événements assignés.
+- [x] Valider les données, relations, montants et dates ; empêcher les accès hors périmètre.
+- [x] Vérifier les opérations de suppression explicitement demandées (collaborateurs) ; ne pas inventer d'autres suppressions obligatoires.
+- [x] Tester chaque permission et les cas limites.
+- [x] Fiche `docs/revisions/06-crud.md`.
+Validation : 52 tests réussis, Ruff et Black conformes, 17 vérifications du parcours métier PostgreSQL réussies avec rollback.
 
 ### J7 — Interface CLI
 Branche : `feat/cli-interface`
