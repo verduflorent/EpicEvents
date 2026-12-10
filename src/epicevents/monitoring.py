@@ -16,8 +16,15 @@ def sanitize_event(event, hint):
     tags = event.get("tags", {})
     operation = tags.get("operation")
     allowed = {
-        "database", "authentication", "employee", "read", "write",
-        "employee_created", "employee_updated", "contract_signed", "smoke_test",
+        "database",
+        "authentication",
+        "employee",
+        "read",
+        "write",
+        "employee_created",
+        "employee_updated",
+        "contract_signed",
+        "smoke_test",
     }
     if operation in allowed:
         clean["tags"] = {"operation": operation}
