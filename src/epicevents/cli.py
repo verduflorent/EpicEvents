@@ -158,9 +158,12 @@ def employee_list_command():
     """List collaborators (management only)."""
     with management_session() as (session, actor):
         show_table(
-            "Collaborators", ("ID", "Name", "Email", "Department"),
-            ((e.id, e.full_name, e.email, e.department.name)
-             for e in session.scalars(select(Employee).order_by(Employee.id))),
+            "Collaborators",
+            ("ID", "Name", "Email", "Department"),
+            (
+                (e.id, e.full_name, e.email, e.department.name)
+                for e in session.scalars(select(Employee).order_by(Employee.id))
+            ),
         )
 
 
@@ -233,9 +236,14 @@ def client_list_command():
         if not rows:
             click.echo("No clients found.")
             return
-        show_table("Clients", ("ID", "Name", "Email", "Company", "Commercial"),
-                   ((c.id, c.full_name, c.email, c.company_name,
-                     c.sales_contact.full_name) for c in rows))
+        show_table(
+            "Clients",
+            ("ID", "Name", "Email", "Company", "Commercial"),
+            (
+                (c.id, c.full_name, c.email, c.company_name, c.sales_contact.full_name)
+                for c in rows
+            ),
+        )
 
 
 @cli.command("contract-list")
@@ -248,10 +256,21 @@ def contract_list_command(unsigned, unpaid):
         if not rows:
             click.echo("No contracts found.")
             return
-        show_table("Contracts", ("ID", "Client", "Commercial", "Total", "Remaining", "Status"),
-                   ((c.id, c.client.full_name, c.sales_contact.full_name,
-                     c.total_amount, c.remaining_amount,
-                     "Signed" if c.is_signed else "Unsigned") for c in rows))
+        show_table(
+            "Contracts",
+            ("ID", "Client", "Commercial", "Total", "Remaining", "Status"),
+            (
+                (
+                    c.id,
+                    c.client.full_name,
+                    c.sales_contact.full_name,
+                    c.total_amount,
+                    c.remaining_amount,
+                    "Signed" if c.is_signed else "Unsigned",
+                )
+                for c in rows
+            ),
+        )
 
 
 @cli.command("event-list")
@@ -266,11 +285,20 @@ def event_list_command(unassigned, assigned_to_me):
         if not rows:
             click.echo("No events found.")
             return
-        show_table("Events", ("ID", "Name", "Client", "Start", "Support"),
-                   ((e.id, e.name, e.contract.client.full_name,
-                     str(e.starts_at),
-                     e.support_contact.full_name if e.support_contact else "Unassigned")
-                    for e in rows))
+        show_table(
+            "Events",
+            ("ID", "Name", "Client", "Start", "Support"),
+            (
+                (
+                    e.id,
+                    e.name,
+                    e.contract.client.full_name,
+                    str(e.starts_at),
+                    e.support_contact.full_name if e.support_contact else "Unassigned",
+                )
+                for e in rows
+            ),
+        )
 
 
 @contextmanager
@@ -436,12 +464,19 @@ def client_show_command(client_id):
         c = session.get(Client, client_id)
         if c is None:
             raise click.ClickException("Client not found.")
-        detail("Client details", (
-            ("ID", c.id), ("Name", c.full_name), ("Email", c.email),
-            ("Phone", c.phone), ("Company", c.company_name),
-            ("Created", c.created_at), ("Last contact", c.updated_at),
-            ("Commercial", c.sales_contact.full_name),
-        ))
+        detail(
+            "Client details",
+            (
+                ("ID", c.id),
+                ("Name", c.full_name),
+                ("Email", c.email),
+                ("Phone", c.phone),
+                ("Company", c.company_name),
+                ("Created", c.created_at),
+                ("Last contact", c.updated_at),
+                ("Commercial", c.sales_contact.full_name),
+            ),
+        )
 
 
 @cli.command("contract-show")
@@ -452,12 +487,19 @@ def contract_show_command(contract_id):
         c = session.get(Contract, contract_id)
         if c is None:
             raise click.ClickException("Contract not found.")
-        detail("Contract details", (
-            ("ID", c.id), ("Client ID", c.client_id),
-            ("Client", c.client.full_name), ("Commercial", c.sales_contact.full_name),
-            ("Total", c.total_amount), ("Remaining", c.remaining_amount),
-            ("Created", c.created_at), ("Status", "Signed" if c.is_signed else "Unsigned"),
-        ))
+        detail(
+            "Contract details",
+            (
+                ("ID", c.id),
+                ("Client ID", c.client_id),
+                ("Client", c.client.full_name),
+                ("Commercial", c.sales_contact.full_name),
+                ("Total", c.total_amount),
+                ("Remaining", c.remaining_amount),
+                ("Created", c.created_at),
+                ("Status", "Signed" if c.is_signed else "Unsigned"),
+            ),
+        )
 
 
 @cli.command("event-show")
@@ -469,13 +511,26 @@ def event_show_command(event_id):
         if e is None:
             raise click.ClickException("Event not found.")
         c = e.contract.client
-        detail("Event details", (
-            ("ID", e.id), ("Name", e.name), ("Contract ID", e.contract_id),
-            ("Client", c.full_name), ("Email", c.email), ("Phone", c.phone),
-            ("Start", e.starts_at), ("End", e.ends_at), ("Location", e.location),
-            ("Attendees", e.attendees), ("Notes", e.notes or ""),
-            ("Support", e.support_contact.full_name if e.support_contact else "Unassigned"),
-        ))
+        detail(
+            "Event details",
+            (
+                ("ID", e.id),
+                ("Name", e.name),
+                ("Contract ID", e.contract_id),
+                ("Client", c.full_name),
+                ("Email", c.email),
+                ("Phone", c.phone),
+                ("Start", e.starts_at),
+                ("End", e.ends_at),
+                ("Location", e.location),
+                ("Attendees", e.attendees),
+                ("Notes", e.notes or ""),
+                (
+                    "Support",
+                    e.support_contact.full_name if e.support_contact else "Unassigned",
+                ),
+            ),
+        )
 
 
 if __name__ == "__main__":
