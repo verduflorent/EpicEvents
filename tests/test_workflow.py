@@ -4,7 +4,7 @@ from click.testing import CliRunner
 from sqlalchemy import create_engine, event
 from sqlalchemy.orm import Session
 
-from epicevents import cli, session_store
+from epicevents import cli, monitoring, session_store
 from epicevents.models import Base
 
 
@@ -17,6 +17,11 @@ def test_complete_cli_workflow(monkeypatch):
 
     Base.metadata.create_all(engine)
     tokens = {}
+    audits = []
+    errors = []
+    monkeypatch.setattr(monitoring, "configure", lambda: None)
+    monkeypatch.setattr(monitoring, "audit", audits.append)
+    monkeypatch.setattr(monitoring, "report_error", errors.append)
     monkeypatch.setattr(cli, "make_engine", lambda: engine)
     monkeypatch.setattr(engine, "dispose", lambda: None)
     monkeypatch.setattr(session_store, "read_token", lambda: tokens.get("token"))
@@ -67,6 +72,7 @@ def test_complete_cli_workflow(monkeypatch):
             )
             if role == "support":
                 support_id = created(output)
+        run("employee-update", support_id, "--name", "Support Updated")
         run("logout")
         login("sales@example.test")
         client_id = created(
@@ -137,6 +143,13 @@ def test_complete_cli_workflow(monkeypatch):
         for command in ("client-show", "contract-show", "event-show"):
             run(command, "99999", denied="not found")
         run("logout")
+        assert audits == [
+            "employee_created",
+            "employee_created",
+            "employee_updated",
+            "contract_signed",
+        ]
+        assert errors == []
         with Session(engine) as session:
             assert not session.in_transaction()
     finally:
