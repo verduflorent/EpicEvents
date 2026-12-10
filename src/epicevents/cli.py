@@ -211,7 +211,9 @@ def employee_delete_command(employee_id):
     """Delete a collaborator (management only)."""
     with management_session() as (session, actor):
         employee = find_employee(session, employee_id)
-        click.confirm(f"Delete employee {employee.id} ({employee.full_name})?", abort=True)
+        click.confirm(
+            f"Delete employee {employee.id} ({employee.full_name})?", abort=True
+        )
         delete_employee(session, actor, employee)
     success("Employee deleted.")
 
@@ -408,8 +410,12 @@ def contract_update_command(contract_id, total, remaining, signed):
 @cli.command("event-create")
 @click.argument("contract_id", type=int)
 @click.option("--name", required=True)
-@click.option("--start", type=click.DateTime(), required=True, help="Start date/time (UTC).")
-@click.option("--end", type=click.DateTime(), required=True, help="End date/time (UTC).")
+@click.option(
+    "--start", type=click.DateTime(), required=True, help="Start date/time (UTC)."
+)
+@click.option(
+    "--end", type=click.DateTime(), required=True, help="End date/time (UTC)."
+)
 @click.option("--location", required=True)
 @click.option("--attendees", type=int, required=True)
 @click.option("--notes")
