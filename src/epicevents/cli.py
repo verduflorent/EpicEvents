@@ -16,7 +16,7 @@ from epicevents.employees import (
 from epicevents.models import Employee
 from epicevents.permissions import require_role, require_read, PermissionDenied
 from contextlib import contextmanager
-from epicevents import auth, clients, contracts, reads, session_store
+from epicevents import auth, clients, contracts, events, reads, session_store
 from keyring.errors import KeyringError
 
 from epicevents.database import check_connection, make_engine
@@ -295,6 +295,7 @@ def write_session():
         PermissionDenied,
         clients.ClientError,
         contracts.ContractError,
+        events.EventError,
     ) as error:
         raise click.ClickException(str(error)) from None
     except (RuntimeError, SQLAlchemyError, KeyringError):
@@ -374,6 +375,48 @@ def contract_update_command(contract_id, total, remaining, signed):
             is_signed=signed,
         )
     click.echo("Contract updated.")
+
+
+@cli.command("event-create")
+@click.argument("contract_id", type=int)
+@click.option("--name", required=True)
+@click.option("--start", type=click.DateTime(), required=True)
+@click.option("--end", type=click.DateTime(), required=True)
+@click.option("--location", required=True)
+@click.option("--attendees", type=int, required=True)
+@click.option("--notes")
+def event_create_command(contract_id, name, start, end, location, attendees, notes):
+    """Create an event for an owned, signed contract (commercial only)."""
+    with write_session() as (session, actor):
+        event = events.create_event(
+            session, actor, contract_id, name=name, starts_at=start, ends_at=end,
+            location=location, attendees=attendees, notes=notes
+        )
+        event_id = event.id
+    click.echo(f"Event created: {event_id}")
+
+
+@cli.command("event-update")
+@click.argument("event_id", type=int)
+@click.option("--name")
+@click.option("--start", type=click.DateTime())
+@click.option("--end", type=click.DateTime())
+@click.option("--location")
+@click.option("--attendees", type=int)
+@click.option("--notes")
+@click.option("--support-id", type=int)
+@click.option("--unassign", is_flag=True)
+def event_update_command(
+    event_id, name, start, end, location, attendees, notes, support_id, unassign
+):
+    """Update an event; only management can change its assignment."""
+    with write_session() as (session, actor):
+        events.update_event(
+            session, actor, event_id, name=name, starts_at=start, ends_at=end,
+            location=location, attendees=attendees, notes=notes,
+            support_id=support_id, unassign=unassign
+        )
+    click.echo("Event updated.")
 
 
 if __name__ == "__main__":
