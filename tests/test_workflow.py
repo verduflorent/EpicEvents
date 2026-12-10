@@ -45,35 +45,71 @@ def test_complete_cli_workflow(monkeypatch):
         return output.strip().split(": ")[-1]
 
     try:
-        run("bootstrap-manager", "--name", "Manager", "--email", "admin@example.test",
-            input=password + "\n" + password + "\n")
+        run(
+            "bootstrap-manager",
+            "--name",
+            "Manager",
+            "--email",
+            "admin@example.test",
+            input=password + "\n" + password + "\n",
+        )
         login("admin@example.test")
         for name, role in (("Sales", "commercial"), ("Support", "support")):
-            output = run("employee-create", "--name", name,
-                         "--email", name.lower() + "@example.test",
-                         "--department", role, input=password + "\n" + password + "\n")
+            output = run(
+                "employee-create",
+                "--name",
+                name,
+                "--email",
+                name.lower() + "@example.test",
+                "--department",
+                role,
+                input=password + "\n" + password + "\n",
+            )
             if role == "support":
                 support_id = created(output)
         run("logout")
         login("sales@example.test")
-        client_id = created(run("client-create", "--name", "Demo Client",
-                                "--email", "client@example.test", "--phone", "0123456789",
-                                "--company", "Demo Company"))
+        client_id = created(
+            run(
+                "client-create",
+                "--name",
+                "Demo Client",
+                "--email",
+                "client@example.test",
+                "--phone",
+                "0123456789",
+                "--company",
+                "Demo Company",
+            )
+        )
         run("client-update", client_id, "--phone", "0987654321")
         assert "0987654321" in run("client-show", client_id)
         run("logout")
         login("admin@example.test")
-        contract_id = created(run("contract-create", client_id, "--total", "5000",
-                                  "--remaining", "2500"))
+        contract_id = created(
+            run("contract-create", client_id, "--total", "5000", "--remaining", "2500")
+        )
         run("logout")
         login("sales@example.test")
         assert "Demo Client" in run("contract-list", "--unsigned")
         run("contract-update", contract_id, "--signed")
         assert "Signed" in run("contract-show", contract_id)
-        event_id = created(run("event-create", contract_id, "--name", "Demo Event",
-                               "--start", "2030-01-01T10:00:00",
-                               "--end", "2030-01-01T12:00:00",
-                               "--location", "Demo Hall", "--attendees", "20"))
+        event_id = created(
+            run(
+                "event-create",
+                contract_id,
+                "--name",
+                "Demo Event",
+                "--start",
+                "2030-01-01T10:00:00",
+                "--end",
+                "2030-01-01T12:00:00",
+                "--location",
+                "Demo Hall",
+                "--attendees",
+                "20",
+            )
+        )
         run("logout")
         login("admin@example.test")
         assert "Demo Event" in run("event-list", "--unassigned")
@@ -83,11 +119,19 @@ def test_complete_cli_workflow(monkeypatch):
         assert "Demo Event" in run("event-list", "--assigned-to-me")
         run("event-update", event_id, "--notes", "Ready for launch")
         assert "Ready for launch" in run("event-show", event_id)
-        run("contract-update", contract_id, "--remaining", "0", denied="Permission denied")
+        run(
+            "contract-update",
+            contract_id,
+            "--remaining",
+            "0",
+            denied="Permission denied",
+        )
         run("logout")
-        for command, identifier in (("client-show", client_id),
-                                    ("contract-show", contract_id),
-                                    ("event-show", event_id)):
+        for command, identifier in (
+            ("client-show", client_id),
+            ("contract-show", contract_id),
+            ("event-show", event_id),
+        ):
             run(command, identifier, denied="Login required")
         login("support@example.test")
         for command in ("client-show", "contract-show", "event-show"):
