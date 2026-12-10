@@ -76,12 +76,12 @@ Validation : 52 tests réussis, Ruff et Black conformes, 17 vérifications du pa
 
 ### J7 — Interface CLI
 Branche : `feat/cli-interface`
-- [ ] Exposer login/logout, comptes, clients, contrats et événements via Click.
-- [ ] Afficher listes, détails, erreurs et confirmations avec Rich.
-- [ ] Ajouter aide CLI et validations d'entrées ; ne jamais exposer de secrets.
-- [ ] Tester les parcours utilisateur de bout en bout.
-- [ ] Fiche `docs/revisions/07-cli.md`.
-Validation : parcours complet réalisable depuis un terminal sans manipuler directement la BDD.
+- [x] Exposer login/logout, comptes, clients, contrats et événements via Click.
+- [x] Afficher listes, détails, erreurs et confirmations avec Rich.
+- [x] Ajouter aide CLI et validations d'entrées ; ne jamais exposer de secrets.
+- [x] Tester les parcours utilisateur de bout en bout.
+- [x] Fiche `docs/revisions/07-cli.md`.
+Validation : 53 tests réussis sans avertissement de dépréciation, Ruff et Black conformes. Parcours CLI complet testé sur SQLite avec coffre simulé.
 
 ### J8 — Sécurité, tests et Sentry
 Branche : `feat/security-logging`
