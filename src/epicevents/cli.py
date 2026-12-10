@@ -13,7 +13,8 @@ from epicevents.employees import (
     update_employee,
     delete_employee,
 )
-from epicevents.models import Employee
+from epicevents.models import Client, Contract, Employee, Event
+from epicevents.presentation import show_table, success, detail
 from epicevents.permissions import require_role, require_read, PermissionDenied
 from contextlib import contextmanager
 from epicevents import auth, clients, contracts, events, reads, session_store
@@ -66,14 +67,14 @@ def bootstrap_manager_command(name: str, email: str, password: str) -> None:
         raise click.ClickException(
             "Could not initialize account. Check database and account data."
         ) from None
-    click.echo("Initial management account created.")
+    success("Initial management account created.")
 
 
 @cli.command("login")
 @click.option("--email", prompt=True)
 def login_command(email: str) -> None:
     """Authenticate and store a session in the OS credential vault."""
-    password = click.prompt("Password", hide_input=True)
+    password = click.prompt(f"Password for {email}", hide_input=True)
     try:
         engine = make_engine()
         try:
@@ -89,7 +90,7 @@ def login_command(email: str) -> None:
         raise click.ClickException(str(error)) from None
     except (RuntimeError, SQLAlchemyError, KeyringError):
         raise click.ClickException("Login unavailable.") from None
-    click.echo("Login successful.")
+    success("Login successful.")
 
 
 @cli.command("whoami")
@@ -124,7 +125,7 @@ def logout_command() -> None:
             session_store.clear_token()
     except (RuntimeError, SQLAlchemyError, KeyringError):
         raise click.ClickException("Logout unavailable.") from None
-    click.echo("Logged out.")
+    success("Logged out.")
 
 
 @contextmanager
@@ -156,11 +157,11 @@ def find_employee(session, employee_id):
 def employee_list_command():
     """List collaborators (management only)."""
     with management_session() as (session, actor):
-        for employee in session.scalars(select(Employee).order_by(Employee.id)):
-            click.echo(
-                f"{employee.id} | {employee.full_name} | "
-                f"{employee.email} | {employee.department.name}"
-            )
+        show_table(
+            "Collaborators", ("ID", "Name", "Email", "Department"),
+            ((e.id, e.full_name, e.email, e.department.name)
+             for e in session.scalars(select(Employee).order_by(Employee.id))),
+        )
 
 
 @cli.command("employee-create")
@@ -170,10 +171,12 @@ def employee_list_command():
 def employee_create_command(name, email, department):
     """Create a collaborator (management only)."""
     with management_session() as (session, actor):
-        password = click.prompt("Password", hide_input=True, confirmation_prompt=True)
+        password = click.prompt(
+            f"New password for {email}", hide_input=True, confirmation_prompt=True
+        )
         employee = create_employee(session, actor, name, email, password, department)
         employee_id = employee.id
-    click.echo(f"Employee created: {employee_id}")
+    success(f"Employee created: {employee_id}")
 
 
 @cli.command("employee-update")
@@ -190,7 +193,7 @@ def employee_update_command(employee_id, name, email, department):
         update_employee(
             session, actor, employee, name=name, email=email, department=department
         )
-    click.echo("Employee updated.")
+    success("Employee updated.")
 
 
 @cli.command("employee-delete")
@@ -201,7 +204,7 @@ def employee_delete_command(employee_id):
         employee = find_employee(session, employee_id)
         click.confirm("Delete this employee?", abort=True)
         delete_employee(session, actor, employee)
-    click.echo("Employee deleted.")
+    success("Employee deleted.")
 
 
 @contextmanager
@@ -227,15 +230,12 @@ def client_list_command():
     """List all clients."""
     with read_session() as (session, actor):
         rows = reads.list_clients(session, actor)
-        for client in rows:
-            click.echo(
-                f"{client.id} | {client.full_name} | {client.email} | "
-                f"{client.phone} | {client.company_name} | "
-                f"{client.created_at} | {client.updated_at} | "
-                f"{client.sales_contact.full_name}"
-            )
         if not rows:
             click.echo("No clients found.")
+            return
+        show_table("Clients", ("ID", "Name", "Email", "Company", "Commercial"),
+                   ((c.id, c.full_name, c.email, c.company_name,
+                     c.sales_contact.full_name) for c in rows))
 
 
 @cli.command("contract-list")
@@ -245,15 +245,13 @@ def contract_list_command(unsigned, unpaid):
     """List contracts; commercial users may filter unsigned or unpaid ones."""
     with read_session() as (session, actor):
         rows = reads.list_contracts(session, actor, unsigned=unsigned, unpaid=unpaid)
-        for contract in rows:
-            click.echo(
-                f"{contract.id} | {contract.client.full_name} | "
-                f"{contract.sales_contact.full_name} | {contract.total_amount} | "
-                f"{contract.remaining_amount} | {contract.created_at} | "
-                f"Signed: {contract.is_signed}"
-            )
         if not rows:
             click.echo("No contracts found.")
+            return
+        show_table("Contracts", ("ID", "Client", "Commercial", "Total", "Remaining", "Status"),
+                   ((c.id, c.client.full_name, c.sales_contact.full_name,
+                     c.total_amount, c.remaining_amount,
+                     "Signed" if c.is_signed else "Unsigned") for c in rows))
 
 
 @cli.command("event-list")
@@ -265,18 +263,14 @@ def event_list_command(unassigned, assigned_to_me):
         rows = reads.list_events(
             session, actor, unassigned=unassigned, assigned_to_me=assigned_to_me
         )
-        for event in rows:
-            client = event.contract.client
-            support = event.support_contact
-            click.echo(
-                f"{event.id} | {event.name} | Contract: {event.contract_id} | "
-                f"{client.full_name} | {client.email} | {client.phone} | "
-                f"{event.starts_at} | {event.ends_at} | {event.location} | "
-                f"{event.attendees} | {event.notes or ''} | "
-                f"{support.full_name if support else 'Unassigned'}"
-            )
         if not rows:
             click.echo("No events found.")
+            return
+        show_table("Events", ("ID", "Name", "Client", "Start", "Support"),
+                   ((e.id, e.name, e.contract.client.full_name,
+                     str(e.starts_at),
+                     e.support_contact.full_name if e.support_contact else "Unassigned")
+                    for e in rows))
 
 
 @contextmanager
@@ -314,7 +308,7 @@ def client_create_command(name, email, phone, company):
             session, actor, name=name, email=email, phone=phone, company=company
         )
         client_id = client.id
-    click.echo(f"Client created: {client_id}")
+    success(f"Client created: {client_id}")
 
 
 @cli.command("client-update")
@@ -335,7 +329,7 @@ def client_update_command(client_id, name, email, phone, company):
             phone=phone,
             company=company,
         )
-    click.echo("Client updated.")
+    success("Client updated.")
 
 
 @cli.command("contract-create")
@@ -355,7 +349,7 @@ def contract_create_command(client_id, total, remaining, signed):
             is_signed=signed,
         )
         contract_id = contract.id
-    click.echo(f"Contract created: {contract_id}")
+    success(f"Contract created: {contract_id}")
 
 
 @cli.command("contract-update")
@@ -374,7 +368,7 @@ def contract_update_command(contract_id, total, remaining, signed):
             remaining_amount=remaining,
             is_signed=signed,
         )
-    click.echo("Contract updated.")
+    success("Contract updated.")
 
 
 @cli.command("event-create")
@@ -400,7 +394,7 @@ def event_create_command(contract_id, name, start, end, location, attendees, not
             notes=notes,
         )
         event_id = event.id
-    click.echo(f"Event created: {event_id}")
+    success(f"Event created: {event_id}")
 
 
 @cli.command("event-update")
@@ -431,7 +425,57 @@ def event_update_command(
             support_id=support_id,
             unassign=unassign,
         )
-    click.echo("Event updated.")
+    success("Event updated.")
+
+
+@cli.command("client-show")
+@click.argument("client_id", type=int)
+def client_show_command(client_id):
+    """Show complete client details."""
+    with read_session() as (session, actor):
+        c = session.get(Client, client_id)
+        if c is None:
+            raise click.ClickException("Client not found.")
+        detail("Client details", (
+            ("ID", c.id), ("Name", c.full_name), ("Email", c.email),
+            ("Phone", c.phone), ("Company", c.company_name),
+            ("Created", c.created_at), ("Last contact", c.updated_at),
+            ("Commercial", c.sales_contact.full_name),
+        ))
+
+
+@cli.command("contract-show")
+@click.argument("contract_id", type=int)
+def contract_show_command(contract_id):
+    """Show complete contract details."""
+    with read_session() as (session, actor):
+        c = session.get(Contract, contract_id)
+        if c is None:
+            raise click.ClickException("Contract not found.")
+        detail("Contract details", (
+            ("ID", c.id), ("Client ID", c.client_id),
+            ("Client", c.client.full_name), ("Commercial", c.sales_contact.full_name),
+            ("Total", c.total_amount), ("Remaining", c.remaining_amount),
+            ("Created", c.created_at), ("Status", "Signed" if c.is_signed else "Unsigned"),
+        ))
+
+
+@cli.command("event-show")
+@click.argument("event_id", type=int)
+def event_show_command(event_id):
+    """Show complete event details."""
+    with read_session() as (session, actor):
+        e = session.get(Event, event_id)
+        if e is None:
+            raise click.ClickException("Event not found.")
+        c = e.contract.client
+        detail("Event details", (
+            ("ID", e.id), ("Name", e.name), ("Contract ID", e.contract_id),
+            ("Client", c.full_name), ("Email", c.email), ("Phone", c.phone),
+            ("Start", e.starts_at), ("End", e.ends_at), ("Location", e.location),
+            ("Attendees", e.attendees), ("Notes", e.notes or ""),
+            ("Support", e.support_contact.full_name if e.support_contact else "Unassigned"),
+        ))
 
 
 if __name__ == "__main__":
