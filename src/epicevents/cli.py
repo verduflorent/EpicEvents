@@ -21,6 +21,7 @@ from epicevents import auth, clients, contracts, events, reads, session_store
 from keyring.errors import KeyringError
 
 from epicevents.database import check_connection, make_engine
+from epicevents import monitoring
 
 
 @click.group(context_settings={"help_option_names": ["-h", "--help"]})
@@ -32,6 +33,7 @@ def cli() -> None:
     Use COMMAND --help for options. Event dates without a timezone are UTC.
     Use logout when you finish.
     """
+    monitoring.configure()
 
 
 @cli.command("db-check")
@@ -47,6 +49,7 @@ def db_check() -> None:
         finally:
             engine.dispose()
     except (RuntimeError, SQLAlchemyError):
+        monitoring.report_error("database")
         # Do not print driver exceptions: they may contain connection details.
         raise TerminalError(
             "Database unavailable. Check DATABASE_URL and PostgreSQL."
@@ -70,6 +73,7 @@ def bootstrap_manager_command(name: str, email: str, password: str) -> None:
     except EmployeeError as error:
         raise TerminalError(str(error)) from None
     except (RuntimeError, SQLAlchemyError, IntegrityError):
+        monitoring.report_error("employee")
         raise TerminalError(
             "Could not initialize account. Check database and account data."
         ) from None
@@ -95,6 +99,7 @@ def login_command(email: str) -> None:
     except auth.AuthError as error:
         raise TerminalError(str(error)) from None
     except (RuntimeError, SQLAlchemyError, KeyringError):
+        monitoring.report_error("authentication")
         raise TerminalError("Login unavailable.") from None
     success("Login successful.")
 
@@ -113,6 +118,7 @@ def whoami_command() -> None:
     except auth.AuthError as error:
         raise TerminalError(str(error)) from None
     except (RuntimeError, SQLAlchemyError, KeyringError):
+        monitoring.report_error("authentication")
         raise TerminalError("Session unavailable.") from None
 
 
@@ -130,6 +136,7 @@ def logout_command() -> None:
                 engine.dispose()
             session_store.clear_token()
     except (RuntimeError, SQLAlchemyError, KeyringError):
+        monitoring.report_error("authentication")
         raise TerminalError("Logout unavailable.") from None
     success("Logged out.")
 
@@ -149,6 +156,7 @@ def management_session():
     except (auth.AuthError, EmployeeError, PermissionDenied) as error:
         raise TerminalError(str(error)) from None
     except (RuntimeError, SQLAlchemyError, KeyringError):
+        monitoring.report_error("employee")
         raise TerminalError("Employee operation unavailable.") from None
 
 
@@ -185,6 +193,7 @@ def employee_create_command(name, email, department):
         )
         employee = create_employee(session, actor, name, email, password, department)
         employee_id = employee.id
+    monitoring.audit("employee_created")
     success(f"Employee created: {employee_id}")
 
 
@@ -202,6 +211,7 @@ def employee_update_command(employee_id, name, email, department):
         update_employee(
             session, actor, employee, name=name, email=email, department=department
         )
+    monitoring.audit("employee_updated")
     success("Employee updated.")
 
 
@@ -233,6 +243,7 @@ def read_session():
     except (auth.AuthError, PermissionDenied) as error:
         raise TerminalError(str(error)) from None
     except (RuntimeError, SQLAlchemyError, KeyringError):
+        monitoring.report_error("read")
         raise TerminalError("Read operation unavailable.") from None
 
 
@@ -329,6 +340,7 @@ def write_session():
     ) as error:
         raise TerminalError(str(error)) from None
     except (RuntimeError, SQLAlchemyError, KeyringError):
+        monitoring.report_error("write")
         raise TerminalError("Write operation unavailable.") from None
 
 
@@ -385,6 +397,8 @@ def contract_create_command(client_id, total, remaining, signed):
             is_signed=signed,
         )
         contract_id = contract.id
+    if signed:
+        monitoring.audit("contract_signed")
     success(f"Contract created: {contract_id}")
 
 
@@ -404,6 +418,8 @@ def contract_update_command(contract_id, total, remaining, signed):
             remaining_amount=remaining,
             is_signed=signed,
         )
+    if signed is True:
+        monitoring.audit("contract_signed")
     success("Contract updated.")
 
 
