@@ -28,6 +28,6 @@ class TerminalError(click.ClickException):
     """Display application errors on stderr with literal text."""
 
     def show(self, file=None):
-        Console(file=file or click.get_text_stream("stderr")).print(
+        Console(file=file, stderr=True).print(
             Text(f"Error: {self.format_message()}", style="bold red")
         )
