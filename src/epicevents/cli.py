@@ -14,7 +14,7 @@ from epicevents.employees import (
     delete_employee,
 )
 from epicevents.models import Client, Contract, Employee, Event
-from epicevents.presentation import show_table, success, detail
+from epicevents.presentation import show_table, success, detail, TerminalError
 from epicevents.permissions import require_role, require_read, PermissionDenied
 from contextlib import contextmanager
 from epicevents import auth, clients, contracts, events, reads, session_store
@@ -23,9 +23,15 @@ from keyring.errors import KeyringError
 from epicevents.database import check_connection, make_engine
 
 
-@click.group()
+@click.group(context_settings={"help_option_names": ["-h", "--help"]})
 def cli() -> None:
-    """Epic Events CRM."""
+    """Epic Events CRM.
+
+    Start with login, then use whoami to check your active account.
+
+    Use COMMAND --help for options. Event dates without a timezone are UTC.
+    Use logout when you finish.
+    """
 
 
 @cli.command("db-check")
@@ -37,12 +43,12 @@ def db_check() -> None:
             if check_connection(engine):
                 click.echo("Database connection OK.")
             else:
-                raise click.ClickException("Database check failed.")
+                raise TerminalError("Database check failed.")
         finally:
             engine.dispose()
     except (RuntimeError, SQLAlchemyError):
         # Do not print driver exceptions: they may contain connection details.
-        raise click.ClickException(
+        raise TerminalError(
             "Database unavailable. Check DATABASE_URL and PostgreSQL."
         ) from None
 
@@ -62,9 +68,9 @@ def bootstrap_manager_command(name: str, email: str, password: str) -> None:
         finally:
             engine.dispose()
     except EmployeeError as error:
-        raise click.ClickException(str(error)) from None
+        raise TerminalError(str(error)) from None
     except (RuntimeError, SQLAlchemyError, IntegrityError):
-        raise click.ClickException(
+        raise TerminalError(
             "Could not initialize account. Check database and account data."
         ) from None
     success("Initial management account created.")
@@ -87,9 +93,9 @@ def login_command(email: str) -> None:
         finally:
             engine.dispose()
     except auth.AuthError as error:
-        raise click.ClickException(str(error)) from None
+        raise TerminalError(str(error)) from None
     except (RuntimeError, SQLAlchemyError, KeyringError):
-        raise click.ClickException("Login unavailable.") from None
+        raise TerminalError("Login unavailable.") from None
     success("Login successful.")
 
 
@@ -105,9 +111,9 @@ def whoami_command() -> None:
         finally:
             engine.dispose()
     except auth.AuthError as error:
-        raise click.ClickException(str(error)) from None
+        raise TerminalError(str(error)) from None
     except (RuntimeError, SQLAlchemyError, KeyringError):
-        raise click.ClickException("Session unavailable.") from None
+        raise TerminalError("Session unavailable.") from None
 
 
 @cli.command("logout")
@@ -124,7 +130,7 @@ def logout_command() -> None:
                 engine.dispose()
             session_store.clear_token()
     except (RuntimeError, SQLAlchemyError, KeyringError):
-        raise click.ClickException("Logout unavailable.") from None
+        raise TerminalError("Logout unavailable.") from None
     success("Logged out.")
 
 
@@ -141,9 +147,9 @@ def management_session():
         finally:
             engine.dispose()
     except (auth.AuthError, EmployeeError, PermissionDenied) as error:
-        raise click.ClickException(str(error)) from None
+        raise TerminalError(str(error)) from None
     except (RuntimeError, SQLAlchemyError, KeyringError):
-        raise click.ClickException("Employee operation unavailable.") from None
+        raise TerminalError("Employee operation unavailable.") from None
 
 
 def find_employee(session, employee_id):
@@ -205,7 +211,7 @@ def employee_delete_command(employee_id):
     """Delete a collaborator (management only)."""
     with management_session() as (session, actor):
         employee = find_employee(session, employee_id)
-        click.confirm("Delete this employee?", abort=True)
+        click.confirm(f"Delete employee {employee.id} ({employee.full_name})?", abort=True)
         delete_employee(session, actor, employee)
     success("Employee deleted.")
 
@@ -223,9 +229,9 @@ def read_session():
         finally:
             engine.dispose()
     except (auth.AuthError, PermissionDenied) as error:
-        raise click.ClickException(str(error)) from None
+        raise TerminalError(str(error)) from None
     except (RuntimeError, SQLAlchemyError, KeyringError):
-        raise click.ClickException("Read operation unavailable.") from None
+        raise TerminalError("Read operation unavailable.") from None
 
 
 @cli.command("client-list")
@@ -319,9 +325,9 @@ def write_session():
         contracts.ContractError,
         events.EventError,
     ) as error:
-        raise click.ClickException(str(error)) from None
+        raise TerminalError(str(error)) from None
     except (RuntimeError, SQLAlchemyError, KeyringError):
-        raise click.ClickException("Write operation unavailable.") from None
+        raise TerminalError("Write operation unavailable.") from None
 
 
 @cli.command("client-create")
@@ -402,8 +408,8 @@ def contract_update_command(contract_id, total, remaining, signed):
 @cli.command("event-create")
 @click.argument("contract_id", type=int)
 @click.option("--name", required=True)
-@click.option("--start", type=click.DateTime(), required=True)
-@click.option("--end", type=click.DateTime(), required=True)
+@click.option("--start", type=click.DateTime(), required=True, help="Start date/time (UTC).")
+@click.option("--end", type=click.DateTime(), required=True, help="End date/time (UTC).")
 @click.option("--location", required=True)
 @click.option("--attendees", type=int, required=True)
 @click.option("--notes")
@@ -463,7 +469,7 @@ def client_show_command(client_id):
     with read_session() as (session, actor):
         c = session.get(Client, client_id)
         if c is None:
-            raise click.ClickException("Client not found.")
+            raise TerminalError("Client not found.")
         detail(
             "Client details",
             (
@@ -486,7 +492,7 @@ def contract_show_command(contract_id):
     with read_session() as (session, actor):
         c = session.get(Contract, contract_id)
         if c is None:
-            raise click.ClickException("Contract not found.")
+            raise TerminalError("Contract not found.")
         detail(
             "Contract details",
             (
@@ -509,7 +515,7 @@ def event_show_command(event_id):
     with read_session() as (session, actor):
         e = session.get(Event, event_id)
         if e is None:
-            raise click.ClickException("Event not found.")
+            raise TerminalError("Event not found.")
         c = e.contract.client
         detail(
             "Event details",
