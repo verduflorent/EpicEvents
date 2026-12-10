@@ -16,7 +16,7 @@ from epicevents.employees import (
 from epicevents.models import Employee
 from epicevents.permissions import require_role, require_read, PermissionDenied
 from contextlib import contextmanager
-from epicevents import auth, reads, session_store
+from epicevents import auth, clients, contracts, events, reads, session_store
 from keyring.errors import KeyringError
 
 from epicevents.database import check_connection, make_engine
@@ -277,6 +277,161 @@ def event_list_command(unassigned, assigned_to_me):
             )
         if not rows:
             click.echo("No events found.")
+
+
+@contextmanager
+def write_session():
+    """Resolve the authenticated actor and commit successful writes."""
+    try:
+        engine = make_engine()
+        try:
+            with Session(engine) as session, session.begin():
+                actor = auth.authenticate(session, session_store.read_token())
+                yield session, actor
+        finally:
+            engine.dispose()
+    except (
+        auth.AuthError,
+        PermissionDenied,
+        clients.ClientError,
+        contracts.ContractError,
+        events.EventError,
+    ) as error:
+        raise click.ClickException(str(error)) from None
+    except (RuntimeError, SQLAlchemyError, KeyringError):
+        raise click.ClickException("Write operation unavailable.") from None
+
+
+@cli.command("client-create")
+@click.option("--name", required=True)
+@click.option("--email", required=True)
+@click.option("--phone", required=True)
+@click.option("--company", required=True)
+def client_create_command(name, email, phone, company):
+    """Create a client assigned to the authenticated commercial."""
+    with write_session() as (session, actor):
+        client = clients.create_client(
+            session, actor, name=name, email=email, phone=phone, company=company
+        )
+        client_id = client.id
+    click.echo(f"Client created: {client_id}")
+
+
+@cli.command("client-update")
+@click.argument("client_id", type=int)
+@click.option("--name")
+@click.option("--email")
+@click.option("--phone")
+@click.option("--company")
+def client_update_command(client_id, name, email, phone, company):
+    """Update a client owned by the authenticated commercial."""
+    with write_session() as (session, actor):
+        clients.update_client(
+            session,
+            actor,
+            client_id,
+            name=name,
+            email=email,
+            phone=phone,
+            company=company,
+        )
+    click.echo("Client updated.")
+
+
+@cli.command("contract-create")
+@click.argument("client_id", type=int)
+@click.option("--total", required=True)
+@click.option("--remaining", required=True)
+@click.option("--signed/--unsigned", default=False)
+def contract_create_command(client_id, total, remaining, signed):
+    """Create a contract (management only)."""
+    with write_session() as (session, actor):
+        contract = contracts.create_contract(
+            session,
+            actor,
+            client_id,
+            total_amount=total,
+            remaining_amount=remaining,
+            is_signed=signed,
+        )
+        contract_id = contract.id
+    click.echo(f"Contract created: {contract_id}")
+
+
+@cli.command("contract-update")
+@click.argument("contract_id", type=int)
+@click.option("--total")
+@click.option("--remaining")
+@click.option("--signed/--unsigned", default=None)
+def contract_update_command(contract_id, total, remaining, signed):
+    """Update a contract (management or owning commercial)."""
+    with write_session() as (session, actor):
+        contracts.update_contract(
+            session,
+            actor,
+            contract_id,
+            total_amount=total,
+            remaining_amount=remaining,
+            is_signed=signed,
+        )
+    click.echo("Contract updated.")
+
+
+@cli.command("event-create")
+@click.argument("contract_id", type=int)
+@click.option("--name", required=True)
+@click.option("--start", type=click.DateTime(), required=True)
+@click.option("--end", type=click.DateTime(), required=True)
+@click.option("--location", required=True)
+@click.option("--attendees", type=int, required=True)
+@click.option("--notes")
+def event_create_command(contract_id, name, start, end, location, attendees, notes):
+    """Create an event for an owned, signed contract (commercial only)."""
+    with write_session() as (session, actor):
+        event = events.create_event(
+            session,
+            actor,
+            contract_id,
+            name=name,
+            starts_at=start,
+            ends_at=end,
+            location=location,
+            attendees=attendees,
+            notes=notes,
+        )
+        event_id = event.id
+    click.echo(f"Event created: {event_id}")
+
+
+@cli.command("event-update")
+@click.argument("event_id", type=int)
+@click.option("--name")
+@click.option("--start", type=click.DateTime())
+@click.option("--end", type=click.DateTime())
+@click.option("--location")
+@click.option("--attendees", type=int)
+@click.option("--notes")
+@click.option("--support-id", type=int)
+@click.option("--unassign", is_flag=True)
+def event_update_command(
+    event_id, name, start, end, location, attendees, notes, support_id, unassign
+):
+    """Update an event; only management can change its assignment."""
+    with write_session() as (session, actor):
+        events.update_event(
+            session,
+            actor,
+            event_id,
+            name=name,
+            starts_at=start,
+            ends_at=end,
+            location=location,
+            attendees=attendees,
+            notes=notes,
+            support_id=support_id,
+            unassign=unassign,
+        )
+    click.echo("Event updated.")
 
 
 if __name__ == "__main__":
