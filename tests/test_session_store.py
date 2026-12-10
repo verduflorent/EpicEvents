@@ -27,7 +27,11 @@ def test_token_lifecycle(monkeypatch):
 
 def test_vault_error_is_generic(monkeypatch):
     monkeypatch.setattr(
-        store.keyring, "get_password", Mock(side_effect=KeyringError("private diagnostic"))
+        store.keyring,
+        "get_password",
+        Mock(side_effect=KeyringError("private diagnostic")),
     )
-    with pytest.raises(store.SessionStoreError, match="OS credential vault unavailable"):
+    with pytest.raises(
+        store.SessionStoreError, match="OS credential vault unavailable"
+    ):
         store.stored_token()

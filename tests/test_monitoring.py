@@ -27,7 +27,11 @@ def test_sanitize_exception():
 
 def test_sanitize_audit():
     assert monitoring.sanitize_event(
-        {"level": "info", "message": "secret", "tags": {"operation": "employee_created"}},
+        {
+            "level": "info",
+            "message": "secret",
+            "tags": {"operation": "employee_created"},
+        },
         {},
     ) == {
         "level": "info",
