@@ -22,6 +22,7 @@ click = "^8.1"
 alembic = "^1.14"
 argon2-cffi = "^23.1"
 keyring = "^25.6"
+rich = ">=14,<15"
 
 [tool.poetry.group.dev.dependencies]
 pytest = "^8.3"
