@@ -179,6 +179,24 @@ def test_management_departure_and_reassignment(environment):
         assert session.get(Contract, contract_id).sales_contact_id == ids["replacement"]
 
 
+def test_cancel_departure_preserves_employee_and_does_not_report_error(
+    environment, monkeypatch
+):
+    engine, tokens, ids = environment
+    reports = []
+    monkeypatch.setattr(monitoring, "report_error", reports.append)
+    login_as(engine, tokens, "admin@example.test")
+
+    output = run_menu(4, 4, ids["sales"], "n", 0, 0)
+    assert "Action cancelled." in output
+    assert "Error:" not in output
+    assert "Employee deleted." not in output
+    assert reports == []
+
+    with Session(engine) as session:
+        assert session.get(Employee, ids["sales"]) is not None
+
+
 def test_invalid_choice_and_failed_login_return_to_guest_menu(environment):
     _, tokens, _ = environment
     tokens["token"] = "expired-or-invalid-token"

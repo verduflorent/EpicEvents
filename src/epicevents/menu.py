@@ -262,9 +262,9 @@ def _execute(ctx, action):
             values[name] = _ask(ctx, command, name)
         if action.command.endswith("-update") and not action.values:
             changed = any(
-                value is not None
-                for name, value in values.items()
-                if not name.endswith("_id")
+                values.get(param.name) is not None
+                for param in command.params
+                if isinstance(param, click.Option)
             )
             if not changed:
                 click.echo("No changes requested.")

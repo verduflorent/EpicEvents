@@ -155,6 +155,9 @@ def management_session():
             engine.dispose()
     except (auth.AuthError, EmployeeError, PermissionDenied) as error:
         raise TerminalError(str(error)) from None
+    except click.Abort:
+        # A cancelled prompt is not a technical failure.
+        raise
     except (RuntimeError, SQLAlchemyError, KeyringError):
         monitoring.report_error("employee")
         raise TerminalError("Employee operation unavailable.") from None
