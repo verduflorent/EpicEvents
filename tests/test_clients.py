@@ -10,7 +10,6 @@ from epicevents.employees import bootstrap_manager, create_employee
 from epicevents.models import Base, Client
 from epicevents.permissions import PermissionDenied
 
-
 FIELDS = {
     "name": "Demo Client",
     "email": "client@example.test",
