@@ -85,14 +85,14 @@ Validation : 53 tests réussis sans avertissement de dépréciation, Ruff et Bla
 
 ### J8 — Sécurité, tests et Sentry
 Branche : `feat/security-logging`
-- [ ] Auditer permissions, validation, injection SQL, secrets et erreurs.
+- [x] Vérifier les permissions, la validation, les requêtes paramétrées, le stockage des secrets et les erreurs par les tests de sécurité et de non-régression.
 - [x] Valider sur PostgreSQL le départ d'un commercial, la conservation de son portefeuille clients sans attribution et sa réattribution par la gestion (migration 0003). Les tests de régression sur SQLite couvrent également la conservation et le transfert des contrats et événements.
 - [x] Compléter tests unitaires, intégration et parcours CLI ; mesurer couverture (73 tests réussis, 97 % de couverture des instructions).
 - [x] Intégrer Sentry pour exceptions inattendues et journalisation utile (SDK 3.1, deux événements de test reçus le 17/12/2026).
-- [ ] Journaliser créations/modifications de collaborateurs et signature des contrats ; vérifier le cas de signature répétée (test de parcours à relancer).
-- [ ] Vérifier l'absence de données sensibles dans logs, événements Sentry et dépôt.
+- [x] Journaliser créations/modifications de collaborateurs et signature des contrats ; vérifier le cas de signature répétée (test de parcours réussi).
+- [x] Tester le filtrage des données sensibles dans les événements Sentry et vérifier que seul `.env.example` est suivi dans l'arbre Git courant. Examen manuel des détails des événements et contrôle de l'historique avant livraison (J10).
 - [x] Fiche `docs/revisions/08-securite-tests.md`.
-Validation intermédiaire : 73 tests réussis, 97 % de couverture, Ruff et Black conformes, migration PostgreSQL 0003 appliquée. Démonstration réelle : suppression du commercial, client conservé avec le même ID, réattribution réussie et filtre sans commercial vide. Aucun contrat n'était présent dans les données de démonstration ; leur conservation et celle des événements sont couvertes par les tests automatisés. Sentry : réception réelle d'un événement d'audit et d'une exception de test, aucun utilisateur identifié dans la liste des événements. Vérification finale : relancer le test de signature répétée et examiner le contenu des événements.
+Validation J8 (17/12/2026) : 73 tests réussis, 97 % de couverture (761 instructions, 25 non couvertes), Ruff et Black conformes, migration PostgreSQL 0003 appliquée. Démonstration réelle : suppression du commercial, client conservé avec le même ID, réattribution réussie et filtre sans commercial vide. Aucun contrat n'était présent dans les données de démonstration ; leur conservation et celle des événements sont couvertes par les tests automatisés. Sentry : réception réelle d'un événement d'audit et d'une exception de test, aucun utilisateur identifié dans la liste des événements. Le test de signature répétée est validé. Le contrôle manuel des détails Sentry, de l'historique Git et des dépendances reste prévu en J10 ; aucune vérification exhaustive de sécurité n'est revendiquée.
 
 ### J9 — Menu interactif
 Branche : `feat/interactive-menu`
@@ -109,7 +109,8 @@ Branche : `docs/final-delivery`
 - [ ] Fournir `requirements`/verrouillage des dépendances, `.env.example`, scripts de création des tables via migrations.
 - [ ] Livrer ERD actualisé et lien GitHub.
 - [ ] Préparer scénario de démonstration avec données fictives et matrice de permissions.
-- [ ] Contrôler le dépôt propre, les secrets et la reproductibilité depuis un clone neuf.
+- [ ] Contrôler le dépôt propre, l'historique des secrets et la reproductibilité depuis un clone neuf.
+- [ ] Examiner les détails des événements Sentry reçus et corriger les alertes de dépendances encore ouvertes.
 - [ ] Fiche `docs/revisions/10-soutenance.md` et index des fiches.
 Validation : dépôt public/partageable, installation documentée et démo reproductible.
 
@@ -124,13 +125,13 @@ Validation : dépôt public/partageable, installation documentée et démo repro
 | Jalon | Branche | Statut | Commit/PR | Fiche |
 |---|---|---|---|---|
 | J1 | `chore/setup-project` | Validé et fusionné | `7ac89cf` + correctifs | `docs/revisions/01-environnement.md` |
-| J2 | `feat/database-models` | Validé localement, fusion à faire | `5fc104b` + correctifs | `docs/revisions/02-modelisation.md` |
+| J2 | `feat/database-models` | Validé et fusionné | `5fc104b` + correctifs | `docs/revisions/02-modelisation.md` |
 | J3 | `feat/user-management` | Validé et fusionné | `64a4f61` (main) | `docs/revisions/03-collaborateurs.md` |
 | J4 | `feat/authentication` | Validé et fusionné | `e274bca` (main) | `docs/revisions/04-authentification.md` |
 | J5 | `feat/read-operations` | Validé et fusionné | `8c2ca97` (main) | `docs/revisions/05-lecture.md` |
 | J6 | `feat/crud-operations` | Validé et fusionné | `2742867` (main) | `docs/revisions/06-crud.md` |
 | J7 | `feat/cli-interface` | Validé et fusionné | `31079f2` (main) | `docs/revisions/07-cli.md` |
-| J8 | `feat/security-logging` | En cours — Sentry reçu, derniers contrôles | `8d833e1` | `docs/revisions/08-securite-tests.md` et `docs/revisions/08-portefeuille-clients.md` |
+| J8 | `feat/security-logging` | Validé — contrôles finaux de sécurité en J10 | `ed74d0e` | `docs/revisions/08-securite-tests.md` et `docs/revisions/08-portefeuille-clients.md` |
 | J9 | `feat/interactive-menu` | À faire | — | — |
 | J10 | `docs/final-delivery` | À faire | — | — |
 

@@ -12,7 +12,7 @@ Un test exécute une situation connue et compare le résultat obtenu au résulta
 Exemple : un commercial ne doit pas pouvoir modifier le client d'un autre commercial. Le test doit donc vérifier le refus, et pas uniquement les actions autorisées.
 
 Pytest exécute les tests. La couverture mesure les instructions exécutées pendant ces tests, pas le pourcentage de bugs détectés.
-La suite a obtenu 73 tests réussis et 97 % de couverture des instructions avant la dernière correction d'audit.
+La suite finale a obtenu 73 tests réussis et 97 % de couverture des instructions (761 instructions, 25 non couvertes), avec Black et Ruff conformes.
 
 ## 2. À quoi sert Sentry ?
 Sentry est un service de surveillance : il reçoit des événements lorsqu'une erreur inattendue ou une opération importante survient.
@@ -30,7 +30,7 @@ Les erreurs sont volontairement génériques ; le tag operation permet de savoir
 L'envoi est vidé avant la fin des commandes CLI, car elles sont de courte durée.
 Les tests ne transmettent pas les événements au projet Sentry réel, même si le DSN est renseigné dans .env.
 
-Les opérations auditées sont la création et la modification des collaborateurs, ainsi que la signature d'un contrat. Un contrat déjà signé ne doit pas générer une nouvelle signature simplement parce que la commande est répétée.
+Les opérations auditées sont la création et la modification des collaborateurs, ainsi que la signature d'un contrat. Un contrat déjà signé ne doit pas générer une nouvelle signature simplement parce que la commande est répétée. Le test de parcours confirme ce comportement.
 
 ## 4. Le départ d'un commercial
 Voir la fiche 08-portefeuille-clients.md. La migration 0003 et la réattribution des clients ont été validées sur PostgreSQL. Les tests de régression couvrent les contrats, les événements et les permissions.
@@ -40,7 +40,7 @@ Voir la fiche 08-portefeuille-clients.md. La migration 0003 et la réattribution
 - Une exception technique inattendue peut être signalée à Sentry.
 - Les contrôles d'accès appartiennent aux services métier et pas seulement aux menus.
 - Le fichier .env reste local et n'est pas suivi par Git.
-- Une bonne couverture n'est pas une preuve d'absence de vulnérabilités ; les alertes de dépendances restent à examiner avant livraison.
+- Une bonne couverture n'est pas une preuve d'absence de vulnérabilités ; les alertes de dépendances, les détails des événements réellement reçus et l'historique Git restent à examiner avant livraison.
 
 ## Questions de révision
 1. Quelle est la différence entre un test unitaire et un test d'intégration ?
