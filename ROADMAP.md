@@ -101,7 +101,7 @@ Branche : `feat/interactive-menu`
 - [ ] Permettre la consultation et les actions métier autorisées, dont la réattribution des clients sans commercial.
 - [ ] Tester les parcours des trois rôles et les entrées invalides.
 - [ ] Fiche `docs/revisions/09-menu-interactif.md`.
-Validation : navigation fonctionnelle, permissions maintenues, suite de tests verte.
+Validation : navigation fonctionnelle, permissions maintenues, suite de tests verte. Guide d'utilisation : `docs/menu.md`.
 
 ### J10 — Livraison et soutenance
 Branche : `docs/final-delivery`
@@ -132,7 +132,7 @@ Validation : dépôt public/partageable, installation documentée et démo repro
 | J6 | `feat/crud-operations` | Validé et fusionné | `2742867` (main) | `docs/revisions/06-crud.md` |
 | J7 | `feat/cli-interface` | Validé et fusionné | `31079f2` (main) | `docs/revisions/07-cli.md` |
 | J8 | `feat/security-logging` | Validé — contrôles finaux de sécurité en J10 | `ed74d0e` | `docs/revisions/08-securite-tests.md` et `docs/revisions/08-portefeuille-clients.md` |
-| J9 | `feat/interactive-menu` | À faire | — | — |
+| J9 | `feat/interactive-menu` | En cours — menu et tests de parcours implémentés, validation locale à faire | — | — |
 | J10 | `docs/final-delivery` | À faire | — | — |
 
 ## Vigilance sécurité

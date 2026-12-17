@@ -28,7 +28,7 @@ from epicevents import monitoring
 def cli() -> None:
     """Epic Events CRM.
 
-    Start with login, then use whoami to check your active account.
+    Use menu for interactive navigation, or login for standalone commands.
 
     Use COMMAND --help for options. Event dates without a timezone are UTC.
     Use logout when you finish.
@@ -231,14 +231,20 @@ def employee_delete_command(employee_id):
 
 
 @contextmanager
-def read_session():
-    """Open an authenticated read-only application operation."""
+def read_session(*, allow_anonymous=False):
+    """Open a read-only operation; only the menu identity check allows guests."""
     try:
         engine = make_engine()
         try:
             with Session(engine) as session:
-                actor = auth.authenticate(session, session_store.read_token())
-                require_read(actor)
+                try:
+                    actor = auth.authenticate(session, session_store.read_token())
+                except auth.AuthError:
+                    if not allow_anonymous:
+                        raise
+                    actor = None
+                if actor is not None:
+                    require_read(actor)
                 yield session, actor
         finally:
             engine.dispose()
@@ -591,6 +597,21 @@ def event_show_command(event_id):
                 ),
             ),
         )
+
+
+@cli.command("menu")
+@click.pass_context
+def menu_command(ctx):
+    """Open the interactive CRM menu."""
+    from epicevents.menu import run_menu
+
+    def identity():
+        with read_session(allow_anonymous=True) as (_session, actor):
+            if actor is None:
+                return None
+            return actor.full_name, actor.department.name
+
+    run_menu(ctx, identity)
 
 
 if __name__ == "__main__":
