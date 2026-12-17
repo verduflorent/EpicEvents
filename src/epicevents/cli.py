@@ -431,6 +431,11 @@ def contract_create_command(client_id, total, remaining, signed):
 def contract_update_command(contract_id, total, remaining, signed):
     """Update a contract (management or owning commercial)."""
     with write_session() as (session, actor):
+        was_signed = False
+        if signed is True:
+            # Lock the row so concurrent signing requests cannot both log a signature.
+            previous = session.get(Contract, contract_id, with_for_update=True)
+            was_signed = previous is not None and previous.is_signed
         contracts.update_contract(
             session,
             actor,
@@ -439,7 +444,7 @@ def contract_update_command(contract_id, total, remaining, signed):
             remaining_amount=remaining,
             is_signed=signed,
         )
-    if signed is True:
+    if signed is True and not was_signed:
         monitoring.audit("contract_signed")
     success("Contract updated.")
 

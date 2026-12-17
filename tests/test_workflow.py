@@ -99,6 +99,8 @@ def test_complete_cli_workflow(monkeypatch):
         login("sales@example.test")
         assert "Demo Client" in run("contract-list", "--unsigned")
         run("contract-update", contract_id, "--signed")
+        # Repeating the signature must not emit a duplicate audit event.
+        run("contract-update", contract_id, "--signed")
         assert "Signed" in run("contract-show", contract_id)
         event_id = created(
             run(
