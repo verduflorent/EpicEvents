@@ -106,13 +106,15 @@ Validation J9 (17/12/2026) : 82 tests réussis, couverture totale de 97 % (881 i
 ### J10 — Livraison technique
 Branche : `docs/final-delivery`
 - [x] Finaliser README : prérequis, installation, migrations, création du premier compte, utilisation et tests.
-- [ ] Fournir `requirements`/verrouillage des dépendances, `.env.example`, scripts de création des tables via migrations.
+- [x] Fournir le verrouillage Poetry, `.env.example` et les migrations Alembic (0001 à 0003).
 - [x] Livrer ERD actualisé (dont les sessions d'authentification) et lien GitHub.
 - [x] Documenter la matrice de permissions dans le README.
-- [ ] Contrôler le dépôt propre, l'historique des secrets et la reproductibilité depuis un clone neuf.
-- [ ] Examiner les détails des événements Sentry reçus et corriger les alertes de dépendances encore ouvertes.
+- [x] Valider le dépôt propre et l'installation depuis un clone neuf ; vérifier les noms des fichiers `.env` suivis et historiques (seul `.env.example` apparaît).
+- [ ] Contrôle complémentaire des secrets éventuellement présents dans le contenu historique (le contrôle des noms de fichiers ne constitue pas un audit exhaustif).
+- [x] Intégrer les correctifs de dépendances proposés par Dependabot (pytest 9.0.3 et Black 26.10.1), puis retester.
+- [ ] Confirmer la clôture des alertes Dependabot sur `main` après fusion et examiner les détails des événements Sentry reçus (réception réelle déjà confirmée en J8).
 - [x] Index des fiches de révision.
-Validation : dépôt partageable, installation documentée, dépendances corrigées et tests de livraison validés.
+Validation technique J10 : installation neuve Windows depuis GitHub et verrouillage Poetry valides, 82 tests réussis, 97 % de couverture, Black et Ruff conformes. Sur PostgreSQL de travail : connexion OK, migration 0003 en tête et `alembic check` sans nouvelles opérations. Les migrations n'ont pas été rejouées sur une seconde base vide lors de ce contrôle de livraison. Vérification des noms `.env` dans les fichiers suivis et l'historique : uniquement `.env.example`. Contrôles complémentaires de sécurité listés ci-dessus à confirmer.
 
 ### Préparation de la soutenance (séparée, à faire ultérieurement)
 - [ ] Préparer le scénario de démonstration avec des données fictives.
@@ -137,10 +139,10 @@ Validation : dépôt partageable, installation documentée, dépendances corrig�
 | J7 | `feat/cli-interface` | Validé et fusionné | `31079f2` (main) | `docs/revisions/07-cli.md` |
 | J8 | `feat/security-logging` | Validé — contrôles finaux de sécurité en J10 | `ed74d0e` | `docs/revisions/08-securite-tests.md` et `docs/revisions/08-portefeuille-clients.md` |
 | J9 | `feat/interactive-menu` | Validé | `6e20a9c` + documentation | `docs/revisions/09-menu-interactif.md` |
-| J10 | `docs/final-delivery` | En cours — documentation et mises à jour de sécurité, validation locale à faire | — | Index des fiches |
+| J10 | `docs/final-delivery` | Livraison technique validée — contrôles complémentaires de sécurité à confirmer | `a1b3924` + documentation | Index des fiches |
 
 ## Vigilance sécurité
-- GitHub signale 3 alertes Dependabot sur `main` (2 élevées, 1 modérée) au moment de la validation J2 ; analyser les dépendances concernées et corriger avant livraison.
+- Trois alertes Dependabot ont été signalées sur `main` (2 élevées, 1 modérée). Les mises à jour de Pytest et Black ont été intégrées et testées sur la branche J10 ; vérifier le statut des alertes après la fusion.
 
 ## Références
 - `Backend sécurisé — Cahier des charges [2.0].pdf`
