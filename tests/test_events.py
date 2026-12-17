@@ -12,7 +12,6 @@ from epicevents.employees import bootstrap_manager, create_employee
 from epicevents.models import Base, Event
 from epicevents.permissions import PermissionDenied
 
-
 START = datetime(2030, 1, 1, 10, tzinfo=timezone.utc)
 FIELDS = dict(
     name="Demo Event",
