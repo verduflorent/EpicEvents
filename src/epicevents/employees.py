@@ -2,10 +2,10 @@
 
 from argon2 import PasswordHasher
 from argon2.exceptions import InvalidHashError, VerifyMismatchError
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
-from epicevents.models import Department, Employee
+from epicevents.models import AuthSession, Client, Contract, Department, Employee, Event
 
 DEPARTMENTS = ("gestion", "commercial", "support")
 _hasher = PasswordHasher()
@@ -115,6 +115,11 @@ def update_employee(
 ) -> Employee:
     """Change employee identity and department, with management authorization."""
     _manager(actor)
+    if actor.id == employee.id and department not in (None, "gestion"):
+        raise EmployeeError("Managers cannot demote their own account.")
+    new_department = (
+        _department(session, department) if department is not None else None
+    )
     if name is not None or email is not None:
         updated_name, updated_email = _validated_identity(
             name if name is not None else employee.full_name,
@@ -127,17 +132,33 @@ def update_employee(
             raise EmployeeError("Email already registered.")
         employee.full_name = updated_name
         employee.email = updated_email
-    if department is not None:
-        employee.department = _department(session, department)
+    if new_department is not None and new_department != employee.department:
+        # A departmental transfer frees assignments tied to the former role.
+        if employee.department.name == "commercial":
+            for client in session.scalars(
+                select(Client).where(Client.sales_contact_id == employee.id)
+            ):
+                client.sales_contact = None
+            for contract in session.scalars(
+                select(Contract).where(Contract.sales_contact_id == employee.id)
+            ):
+                contract.sales_contact = None
+        elif employee.department.name == "support":
+            for event in session.scalars(
+                select(Event).where(Event.support_contact_id == employee.id)
+            ):
+                event.support_contact = None
+        employee.department = new_department
     session.flush()
     return employee
 
 
 def delete_employee(session: Session, actor: Employee, employee: Employee) -> None:
-    """Delete an unreferenced employee; never allow self-deletion."""
+    """Revoke sessions and delete the account, preserving business records."""
     _manager(actor)
     if actor.id == employee.id:
         raise EmployeeError("Managers cannot delete their own account.")
+    session.execute(delete(AuthSession).where(AuthSession.employee_id == employee.id))
+    # Nullable foreign keys keep clients, contracts and events in the database.
     session.delete(employee)
     session.flush()
-    # Existing client/contract references are protected by database FK rules.

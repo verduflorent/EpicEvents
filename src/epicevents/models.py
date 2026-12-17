@@ -61,7 +61,7 @@ class Employee(Base):
 
 
 class Client(Base):
-    """Customer whose commercial contact is an Epic Events employee."""
+    """Customer with an optional commercial contact."""
 
     __tablename__ = "clients"
 
@@ -79,11 +79,11 @@ class Client(Base):
         onupdate=func.now(),
         nullable=False,
     )
-    sales_contact_id: Mapped[int] = mapped_column(
-        ForeignKey("employees.id", ondelete="RESTRICT"), nullable=False
+    sales_contact_id: Mapped[int | None] = mapped_column(
+        ForeignKey("employees.id", ondelete="SET NULL"), nullable=True
     )
 
-    sales_contact: Mapped[Employee] = relationship(
+    sales_contact: Mapped[Employee | None] = relationship(
         back_populates="clients", foreign_keys=[sales_contact_id]
     )
     contracts: Mapped[list["Contract"]] = relationship(back_populates="client")
@@ -107,8 +107,8 @@ class Contract(Base):
     client_id: Mapped[int] = mapped_column(
         ForeignKey("clients.id", ondelete="RESTRICT"), nullable=False
     )
-    sales_contact_id: Mapped[int] = mapped_column(
-        ForeignKey("employees.id", ondelete="RESTRICT"), nullable=False
+    sales_contact_id: Mapped[int | None] = mapped_column(
+        ForeignKey("employees.id", ondelete="SET NULL"), nullable=True
     )
     total_amount: Mapped[Decimal] = mapped_column(Numeric(12, 2), nullable=False)
     remaining_amount: Mapped[Decimal] = mapped_column(Numeric(12, 2), nullable=False)
@@ -118,7 +118,7 @@ class Contract(Base):
     is_signed: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
 
     client: Mapped[Client] = relationship(back_populates="contracts")
-    sales_contact: Mapped[Employee] = relationship(
+    sales_contact: Mapped[Employee | None] = relationship(
         back_populates="contracts", foreign_keys=[sales_contact_id]
     )
     events: Mapped[list["Event"]] = relationship(back_populates="contract")

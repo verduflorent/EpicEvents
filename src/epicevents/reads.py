@@ -7,9 +7,15 @@ from epicevents.models import Client, Contract, Employee, Event
 from epicevents.permissions import require_read, require_role
 
 
-def list_clients(session: Session, actor: Employee) -> list[Client]:
+def list_clients(
+    session: Session, actor: Employee, *, unassigned: bool = False
+) -> list[Client]:
     require_read(actor)
-    return list(session.scalars(select(Client).order_by(Client.id)))
+    query = select(Client)
+    if unassigned:
+        require_role(actor, "gestion")
+        query = query.where(Client.sales_contact_id.is_(None))
+    return list(session.scalars(query.order_by(Client.id)))
 
 
 def list_contracts(

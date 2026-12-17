@@ -1,10 +1,10 @@
-# Diagramme relationnel — Epic Events (J2)
+# Diagramme relationnel — Epic Events (J2, actualisé en J8)
 
 ```mermaid
 erDiagram
     DEPARTMENTS ||--o{ EMPLOYEES : "regroupe"
-    EMPLOYEES ||--o{ CLIENTS : "commercial responsable"
-    EMPLOYEES ||--o{ CONTRACTS : "commercial du contrat"
+    EMPLOYEES o|--o{ CLIENTS : "commercial responsable"
+    EMPLOYEES o|--o{ CONTRACTS : "commercial du contrat"
     CLIENTS ||--o{ CONTRACTS : "possede"
     CONTRACTS ||--o{ EVENTS : "organise"
     EMPLOYEES o|--o{ EVENTS : "support assigne"
@@ -53,7 +53,8 @@ erDiagram
 ```
 
 ## Choix de modélisation
-- Un client est rattaché à un commercial ; un contrat conserve aussi une référence explicite à son commercial.
+- Un client peut être temporairement sans commercial ; un contrat conserve aussi une référence facultative à son commercial.
+- Le départ d'un commercial met ces deux références à NULL (ON DELETE SET NULL), sans supprimer les clients, les contrats ni les événements. La gestion peut réattribuer le client et tous ses contrats en une transaction.
 - Un contrat peut avoir plusieurs événements ; chaque événement référence exactement un contrat.
 - Le support d'un événement est facultatif, notamment avant l'affectation par la gestion.
 - Les montants sont des `Decimal` en base (`Numeric`) plutôt que des flottants.

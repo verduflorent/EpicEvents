@@ -85,27 +85,38 @@ Validation : 53 tests réussis sans avertissement de dépréciation, Ruff et Bla
 
 ### J8 — Sécurité, tests et Sentry
 Branche : `feat/security-logging`
-- [ ] Auditer permissions, validation, injection SQL, secrets et erreurs.
-- [ ] Compléter tests unitaires, intégration et parcours CLI ; mesurer couverture.
-- [ ] Intégrer Sentry pour exceptions inattendues et journalisation utile.
-- [ ] Journaliser créations/modifications de collaborateurs et signature des contrats si pertinente.
-- [ ] Vérifier l'absence de données sensibles dans logs, événements Sentry et dépôt.
-- [ ] Fiche `docs/revisions/08-securite-tests.md`.
-Validation : suite de tests verte, couverture documentée, événements de test Sentry vérifiés.
+- [x] Vérifier les permissions, la validation, les requêtes paramétrées, le stockage des secrets et les erreurs par les tests de sécurité et de non-régression.
+- [x] Valider sur PostgreSQL le départ d'un commercial, la conservation de son portefeuille clients sans attribution et sa réattribution par la gestion (migration 0003). Les tests de régression sur SQLite couvrent également la conservation et le transfert des contrats et événements.
+- [x] Compléter tests unitaires, intégration et parcours CLI ; mesurer couverture (73 tests réussis, 97 % de couverture des instructions).
+- [x] Intégrer Sentry pour exceptions inattendues et journalisation utile (SDK 3.1, deux événements de test reçus le 17/12/2026).
+- [x] Journaliser créations/modifications de collaborateurs et signature des contrats ; vérifier le cas de signature répétée (test de parcours réussi).
+- [x] Tester le filtrage des données sensibles dans les événements Sentry et vérifier que seul `.env.example` est suivi dans l'arbre Git courant. Examen manuel des détails des événements et contrôle de l'historique avant livraison (J10).
+- [x] Fiche `docs/revisions/08-securite-tests.md`.
+Validation J8 (17/12/2026) : 73 tests réussis, 97 % de couverture (761 instructions, 25 non couvertes), Ruff et Black conformes, migration PostgreSQL 0003 appliquée. Démonstration réelle : suppression du commercial, client conservé avec le même ID, réattribution réussie et filtre sans commercial vide. Aucun contrat n'était présent dans les données de démonstration ; leur conservation et celle des événements sont couvertes par les tests automatisés. Sentry : réception réelle d'un événement d'audit et d'une exception de test, aucun utilisateur identifié dans la liste des événements. Le test de signature répétée est validé. Le contrôle manuel des détails Sentry, de l'historique Git et des dépendances reste prévu en J10 ; aucune vérification exhaustive de sécurité n'est revendiquée.
 
-### J9 — Livraison et soutenance
+### J9 — Menu interactif
+Branche : `feat/interactive-menu`
+- [ ] Ajouter un point d'entrée de navigation interactif (connexion, menus par rôle, retour et déconnexion).
+- [ ] Réutiliser les services métier et leurs contrôles de permissions, sans supprimer les commandes Click existantes.
+- [ ] Permettre la consultation et les actions métier autorisées, dont la réattribution des clients sans commercial.
+- [ ] Tester les parcours des trois rôles et les entrées invalides.
+- [ ] Fiche `docs/revisions/09-menu-interactif.md`.
+Validation : navigation fonctionnelle, permissions maintenues, suite de tests verte.
+
+### J10 — Livraison et soutenance
 Branche : `docs/final-delivery`
 - [ ] Finaliser README : prérequis, installation, migrations, création du premier compte, utilisation et tests.
 - [ ] Fournir `requirements`/verrouillage des dépendances, `.env.example`, scripts de création des tables via migrations.
 - [ ] Livrer ERD actualisé et lien GitHub.
 - [ ] Préparer scénario de démonstration avec données fictives et matrice de permissions.
-- [ ] Contrôler le dépôt propre, les secrets et la reproductibilité depuis un clone neuf.
-- [ ] Fiche `docs/revisions/09-soutenance.md` et index des fiches.
+- [ ] Contrôler le dépôt propre, l'historique des secrets et la reproductibilité depuis un clone neuf.
+- [ ] Examiner les détails des événements Sentry reçus et corriger les alertes de dépendances encore ouvertes.
+- [ ] Fiche `docs/revisions/10-soutenance.md` et index des fiches.
 Validation : dépôt public/partageable, installation documentée et démo reproductible.
 
 ## Matrice de permissions de référence
 - Tous les collaborateurs authentifiés : lecture de tous les clients, contrats et événements.
-- Gestion : CRUD collaborateurs (dont suppression), création/modification de tous les contrats, modification des événements et attribution du support.
+- Gestion : CRUD collaborateurs (dont suppression), création/modification de tous les contrats, modification des événements et attribution du support, réattribution du portefeuille clients et contrats à un commercial.
 - Commercial : création de clients avec attribution automatique, modification de ses clients, modification des contrats de ses clients, création d'événements pour ses clients ayant signé.
 - Support : modification des seuls événements attribués.
 - Filtres : gestion (sans support), commercial (contrats non signés / non payés), support (ses événements).
@@ -113,15 +124,16 @@ Validation : dépôt public/partageable, installation documentée et démo repro
 ## Suivi
 | Jalon | Branche | Statut | Commit/PR | Fiche |
 |---|---|---|---|---|
-| J1 | `chore/setup-project` | Validé localement, fusion à faire | `7ac89cf` + correctifs | `docs/revisions/01-environnement.md` |
-| J2 | `feat/database-models` | Validé localement, fusion à faire | `5fc104b` + correctifs | `docs/revisions/02-modelisation.md` |
-| J3 | `feat/user-management` | À faire | — | — |
-| J4 | `feat/authentication` | À faire | — | — |
-| J5 | `feat/read-operations` | À faire | — | — |
-| J6 | `feat/crud-operations` | À faire | — | — |
-| J7 | `feat/cli-interface` | À faire | — | — |
-| J8 | `feat/security-logging` | À faire | — | — |
-| J9 | `docs/final-delivery` | À faire | — | — |
+| J1 | `chore/setup-project` | Validé et fusionné | `7ac89cf` + correctifs | `docs/revisions/01-environnement.md` |
+| J2 | `feat/database-models` | Validé et fusionné | `5fc104b` + correctifs | `docs/revisions/02-modelisation.md` |
+| J3 | `feat/user-management` | Validé et fusionné | `64a4f61` (main) | `docs/revisions/03-collaborateurs.md` |
+| J4 | `feat/authentication` | Validé et fusionné | `e274bca` (main) | `docs/revisions/04-authentification.md` |
+| J5 | `feat/read-operations` | Validé et fusionné | `8c2ca97` (main) | `docs/revisions/05-lecture.md` |
+| J6 | `feat/crud-operations` | Validé et fusionné | `2742867` (main) | `docs/revisions/06-crud.md` |
+| J7 | `feat/cli-interface` | Validé et fusionné | `31079f2` (main) | `docs/revisions/07-cli.md` |
+| J8 | `feat/security-logging` | Validé — contrôles finaux de sécurité en J10 | `ed74d0e` | `docs/revisions/08-securite-tests.md` et `docs/revisions/08-portefeuille-clients.md` |
+| J9 | `feat/interactive-menu` | À faire | — | — |
+| J10 | `docs/final-delivery` | À faire | — | — |
 
 ## Vigilance sécurité
 - GitHub signale 3 alertes Dependabot sur `main` (2 élevées, 1 modérée) au moment de la validation J2 ; analyser les dépendances concernées et corriger avant livraison.

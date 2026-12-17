@@ -21,6 +21,7 @@ from epicevents import auth, clients, contracts, events, reads, session_store
 from keyring.errors import KeyringError
 
 from epicevents.database import check_connection, make_engine
+from epicevents import monitoring
 
 
 @click.group(context_settings={"help_option_names": ["-h", "--help"]})
@@ -32,6 +33,7 @@ def cli() -> None:
     Use COMMAND --help for options. Event dates without a timezone are UTC.
     Use logout when you finish.
     """
+    monitoring.configure()
 
 
 @cli.command("db-check")
@@ -47,6 +49,7 @@ def db_check() -> None:
         finally:
             engine.dispose()
     except (RuntimeError, SQLAlchemyError):
+        monitoring.report_error("database")
         # Do not print driver exceptions: they may contain connection details.
         raise TerminalError(
             "Database unavailable. Check DATABASE_URL and PostgreSQL."
@@ -70,6 +73,7 @@ def bootstrap_manager_command(name: str, email: str, password: str) -> None:
     except EmployeeError as error:
         raise TerminalError(str(error)) from None
     except (RuntimeError, SQLAlchemyError, IntegrityError):
+        monitoring.report_error("employee")
         raise TerminalError(
             "Could not initialize account. Check database and account data."
         ) from None
@@ -95,6 +99,7 @@ def login_command(email: str) -> None:
     except auth.AuthError as error:
         raise TerminalError(str(error)) from None
     except (RuntimeError, SQLAlchemyError, KeyringError):
+        monitoring.report_error("authentication")
         raise TerminalError("Login unavailable.") from None
     success("Login successful.")
 
@@ -113,6 +118,7 @@ def whoami_command() -> None:
     except auth.AuthError as error:
         raise TerminalError(str(error)) from None
     except (RuntimeError, SQLAlchemyError, KeyringError):
+        monitoring.report_error("authentication")
         raise TerminalError("Session unavailable.") from None
 
 
@@ -130,6 +136,7 @@ def logout_command() -> None:
                 engine.dispose()
             session_store.clear_token()
     except (RuntimeError, SQLAlchemyError, KeyringError):
+        monitoring.report_error("authentication")
         raise TerminalError("Logout unavailable.") from None
     success("Logged out.")
 
@@ -149,6 +156,7 @@ def management_session():
     except (auth.AuthError, EmployeeError, PermissionDenied) as error:
         raise TerminalError(str(error)) from None
     except (RuntimeError, SQLAlchemyError, KeyringError):
+        monitoring.report_error("employee")
         raise TerminalError("Employee operation unavailable.") from None
 
 
@@ -185,6 +193,7 @@ def employee_create_command(name, email, department):
         )
         employee = create_employee(session, actor, name, email, password, department)
         employee_id = employee.id
+    monitoring.audit("employee_created")
     success(f"Employee created: {employee_id}")
 
 
@@ -202,6 +211,7 @@ def employee_update_command(employee_id, name, email, department):
         update_employee(
             session, actor, employee, name=name, email=email, department=department
         )
+    monitoring.audit("employee_updated")
     success("Employee updated.")
 
 
@@ -212,7 +222,9 @@ def employee_delete_command(employee_id):
     with management_session() as (session, actor):
         employee = find_employee(session, employee_id)
         click.confirm(
-            f"Delete employee {employee.id} ({employee.full_name})?", abort=True
+            f"Delete employee {employee.id} ({employee.full_name})? "
+            "Their clients, contracts and events will be kept without this assignment.",
+            abort=True,
         )
         delete_employee(session, actor, employee)
     success("Employee deleted.")
@@ -233,14 +245,18 @@ def read_session():
     except (auth.AuthError, PermissionDenied) as error:
         raise TerminalError(str(error)) from None
     except (RuntimeError, SQLAlchemyError, KeyringError):
+        monitoring.report_error("read")
         raise TerminalError("Read operation unavailable.") from None
 
 
 @cli.command("client-list")
-def client_list_command():
+@click.option(
+    "--unassigned", is_flag=True, help="Clients without a commercial (management only)."
+)
+def client_list_command(unassigned):
     """List all clients."""
     with read_session() as (session, actor):
-        rows = reads.list_clients(session, actor)
+        rows = reads.list_clients(session, actor, unassigned=unassigned)
         if not rows:
             click.echo("No clients found.")
             return
@@ -248,7 +264,13 @@ def client_list_command():
             "Clients",
             ("ID", "Name", "Email", "Company", "Commercial"),
             (
-                (c.id, c.full_name, c.email, c.company_name, c.sales_contact.full_name)
+                (
+                    c.id,
+                    c.full_name,
+                    c.email,
+                    c.company_name,
+                    c.sales_contact.full_name if c.sales_contact else "Unassigned",
+                )
                 for c in rows
             ),
         )
@@ -271,7 +293,7 @@ def contract_list_command(unsigned, unpaid):
                 (
                     c.id,
                     c.client.full_name,
-                    c.sales_contact.full_name,
+                    c.sales_contact.full_name if c.sales_contact else "Unassigned",
                     c.total_amount,
                     c.remaining_amount,
                     "Signed" if c.is_signed else "Unsigned",
@@ -329,6 +351,7 @@ def write_session():
     ) as error:
         raise TerminalError(str(error)) from None
     except (RuntimeError, SQLAlchemyError, KeyringError):
+        monitoring.report_error("write")
         raise TerminalError("Write operation unavailable.") from None
 
 
@@ -368,6 +391,16 @@ def client_update_command(client_id, name, email, phone, company):
     success("Client updated.")
 
 
+@cli.command("client-assign")
+@click.argument("client_id", type=int)
+@click.option("--sales-id", type=int, required=True)
+def client_assign_command(client_id, sales_id):
+    """Assign a client and their contracts to a commercial (management only)."""
+    with write_session() as (session, actor):
+        clients.assign_client(session, actor, client_id, sales_id=sales_id)
+    success("Client and contracts assigned.")
+
+
 @cli.command("contract-create")
 @click.argument("client_id", type=int)
 @click.option("--total", required=True)
@@ -385,6 +418,8 @@ def contract_create_command(client_id, total, remaining, signed):
             is_signed=signed,
         )
         contract_id = contract.id
+    if signed:
+        monitoring.audit("contract_signed")
     success(f"Contract created: {contract_id}")
 
 
@@ -396,6 +431,11 @@ def contract_create_command(client_id, total, remaining, signed):
 def contract_update_command(contract_id, total, remaining, signed):
     """Update a contract (management or owning commercial)."""
     with write_session() as (session, actor):
+        was_signed = False
+        if signed is True:
+            # Lock the row so concurrent signing requests cannot both log a signature.
+            previous = session.get(Contract, contract_id, with_for_update=True)
+            was_signed = previous is not None and previous.is_signed
         contracts.update_contract(
             session,
             actor,
@@ -404,6 +444,8 @@ def contract_update_command(contract_id, total, remaining, signed):
             remaining_amount=remaining,
             is_signed=signed,
         )
+    if signed is True and not was_signed:
+        monitoring.audit("contract_signed")
     success("Contract updated.")
 
 
@@ -486,7 +528,10 @@ def client_show_command(client_id):
                 ("Company", c.company_name),
                 ("Created", c.created_at),
                 ("Last contact", c.updated_at),
-                ("Commercial", c.sales_contact.full_name),
+                (
+                    "Commercial",
+                    c.sales_contact.full_name if c.sales_contact else "Unassigned",
+                ),
             ),
         )
 
@@ -505,7 +550,10 @@ def contract_show_command(contract_id):
                 ("ID", c.id),
                 ("Client ID", c.client_id),
                 ("Client", c.client.full_name),
-                ("Commercial", c.sales_contact.full_name),
+                (
+                    "Commercial",
+                    c.sales_contact.full_name if c.sales_contact else "Unassigned",
+                ),
                 ("Total", c.total_amount),
                 ("Remaining", c.remaining_amount),
                 ("Created", c.created_at),
