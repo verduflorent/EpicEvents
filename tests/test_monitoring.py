@@ -56,12 +56,25 @@ def test_configure_optional(monkeypatch):
     monkeypatch.setenv("SENTRY_DSN", "https://example.invalid/1")
     monitoring.configure()
     assert init.call_args.kwargs["before_send"] is monitoring.sanitize_event
-    assert init.call_args.kwargs["send_default_pii"] is False
+    options = init.call_args.kwargs
+    assert options["data_collection"]["user_info"] is False
+    assert options["data_collection"]["stack_frame_variables"] is False
+    assert options["default_integrations"] is False
+    assert options["traces_sample_rate"] is None
+    assert options["auto_session_tracking"] is False
+    assert options["send_client_reports"] is False
+
+    # Validate the options against the real installed SDK, without a network DSN.
+    monkeypatch.delenv("SENTRY_DSN", raising=False)
+    client = monitoring.sentry_sdk.Client(**{**options, "dsn": ""})
+    client.close()
 
 
 def test_dispatch(monkeypatch):
     error = Mock()
     message = Mock()
+    client = Mock()
+    monkeypatch.setattr(monitoring.sentry_sdk, "get_client", lambda: client)
     monkeypatch.setattr(monitoring.sentry_sdk, "capture_exception", error)
     monkeypatch.setattr(monitoring.sentry_sdk, "capture_message", message)
     monitoring.audit("employee_created")
@@ -71,6 +84,8 @@ def test_dispatch(monkeypatch):
     except RuntimeError:
         monitoring.report_error("database")
     error.assert_called_once_with()
+    assert client.flush.call_count == 2
+    client.flush.assert_called_with(timeout=2.0)
 
 
 def test_cli_reports_technical_failure(monkeypatch):
