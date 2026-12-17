@@ -86,13 +86,13 @@ Validation : 53 tests réussis sans avertissement de dépréciation, Ruff et Bla
 ### J8 — Sécurité, tests et Sentry
 Branche : `feat/security-logging`
 - [ ] Auditer permissions, validation, injection SQL, secrets et erreurs.
-- [ ] Valider sur PostgreSQL le départ d'un commercial, la conservation de son portefeuille sans attribution et sa réattribution par la gestion (migration 0003, tests de régression).
-- [ ] Compléter tests unitaires, intégration et parcours CLI ; mesurer couverture.
+- [x] Valider sur PostgreSQL le départ d'un commercial, la conservation de son portefeuille clients sans attribution et sa réattribution par la gestion (migration 0003). Les tests de régression sur SQLite couvrent également la conservation et le transfert des contrats et événements.
+- [x] Compléter tests unitaires, intégration et parcours CLI ; mesurer couverture (73 tests réussis, 97 % de couverture des instructions).
 - [ ] Intégrer Sentry pour exceptions inattendues et journalisation utile.
 - [ ] Journaliser créations/modifications de collaborateurs et signature des contrats si pertinente.
 - [ ] Vérifier l'absence de données sensibles dans logs, événements Sentry et dépôt.
 - [ ] Fiche `docs/revisions/08-securite-tests.md`.
-Validation : suite de tests verte, couverture documentée, événements de test Sentry vérifiés.
+Validation intermédiaire : 73 tests réussis, 97 % de couverture, Ruff et Black conformes, migration PostgreSQL 0003 appliquée. Démonstration réelle : suppression du commercial, client conservé avec le même ID, réattribution réussie et filtre sans commercial vide. Aucun contrat n'était présent dans les données de démonstration ; leur conservation et celle des événements sont couvertes par les tests automatisés. Validation finale : événements de test Sentry vérifiés.
 
 ### J9 — Livraison et soutenance
 Branche : `docs/final-delivery`
@@ -121,7 +121,7 @@ Validation : dépôt public/partageable, installation documentée et démo repro
 | J5 | `feat/read-operations` | À faire | — | — |
 | J6 | `feat/crud-operations` | À faire | — | — |
 | J7 | `feat/cli-interface` | À faire | — | — |
-| J8 | `feat/security-logging` | À faire | — | — |
+| J8 | `feat/security-logging` | En cours — correctif portefeuille validé, Sentry à vérifier | `310d292` | `docs/revisions/08-portefeuille-clients.md` (complément) |
 | J9 | `docs/final-delivery` | À faire | — | — |
 
 ## Vigilance sécurité
