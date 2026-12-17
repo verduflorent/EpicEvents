@@ -103,16 +103,20 @@ Branche : `feat/interactive-menu`
 - [x] Fiche `docs/revisions/09-menu-interactif.md`.
 Validation J9 (17/12/2026) : 82 tests réussis, couverture totale de 97 % (881 instructions, 26 non couvertes), couverture du menu de 97 %, Ruff et Black conformes. Navigation réelle en gestion vérifiée sur PostgreSQL (clients, contrats, retour et sortie). Les tests sur SQLite couvrent les trois rôles, le parcours métier complet, le départ et la réattribution, les refus d'accès, les saisies invalides et l'annulation sans signalement Sentry. Guide d'utilisation : `docs/menu.md`.
 
-### J10 — Livraison et soutenance
+### J10 — Livraison technique
 Branche : `docs/final-delivery`
-- [ ] Finaliser README : prérequis, installation, migrations, création du premier compte, utilisation et tests.
+- [x] Finaliser README : prérequis, installation, migrations, création du premier compte, utilisation et tests.
 - [ ] Fournir `requirements`/verrouillage des dépendances, `.env.example`, scripts de création des tables via migrations.
-- [ ] Livrer ERD actualisé et lien GitHub.
-- [ ] Préparer scénario de démonstration avec données fictives et matrice de permissions.
+- [x] Livrer ERD actualisé (dont les sessions d'authentification) et lien GitHub.
+- [x] Documenter la matrice de permissions dans le README.
 - [ ] Contrôler le dépôt propre, l'historique des secrets et la reproductibilité depuis un clone neuf.
 - [ ] Examiner les détails des événements Sentry reçus et corriger les alertes de dépendances encore ouvertes.
-- [ ] Fiche `docs/revisions/10-soutenance.md` et index des fiches.
-Validation : dépôt public/partageable, installation documentée et démo reproductible.
+- [x] Index des fiches de révision.
+Validation : dépôt partageable, installation documentée, dépendances corrigées et tests de livraison validés.
+
+### Préparation de la soutenance (séparée, à faire ultérieurement)
+- [ ] Préparer le scénario de démonstration avec des données fictives.
+- [ ] Fiche `docs/revisions/10-soutenance.md` et support de présentation si nécessaire.
 
 ## Matrice de permissions de référence
 - Tous les collaborateurs authentifiés : lecture de tous les clients, contrats et événements.
@@ -133,7 +137,7 @@ Validation : dépôt public/partageable, installation documentée et démo repro
 | J7 | `feat/cli-interface` | Validé et fusionné | `31079f2` (main) | `docs/revisions/07-cli.md` |
 | J8 | `feat/security-logging` | Validé — contrôles finaux de sécurité en J10 | `ed74d0e` | `docs/revisions/08-securite-tests.md` et `docs/revisions/08-portefeuille-clients.md` |
 | J9 | `feat/interactive-menu` | Validé | `6e20a9c` + documentation | `docs/revisions/09-menu-interactif.md` |
-| J10 | `docs/final-delivery` | À faire | — | — |
+| J10 | `docs/final-delivery` | En cours — documentation et mises à jour de sécurité, validation locale à faire | — | Index des fiches |
 
 ## Vigilance sécurité
 - GitHub signale 3 alertes Dependabot sur `main` (2 élevées, 1 modérée) au moment de la validation J2 ; analyser les dépendances concernées et corriger avant livraison.
