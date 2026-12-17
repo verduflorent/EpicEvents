@@ -96,12 +96,12 @@ Validation J8 (17/12/2026) : 73 tests réussis, 97 % de couverture (761 instruct
 
 ### J9 — Menu interactif
 Branche : `feat/interactive-menu`
-- [ ] Ajouter un point d'entrée de navigation interactif (connexion, menus par rôle, retour et déconnexion).
-- [ ] Réutiliser les services métier et leurs contrôles de permissions, sans supprimer les commandes Click existantes.
-- [ ] Permettre la consultation et les actions métier autorisées, dont la réattribution des clients sans commercial.
-- [ ] Tester les parcours des trois rôles et les entrées invalides.
-- [ ] Fiche `docs/revisions/09-menu-interactif.md`.
-Validation : navigation fonctionnelle, permissions maintenues, suite de tests verte. Guide d'utilisation : `docs/menu.md`.
+- [x] Ajouter un point d'entrée de navigation interactif (connexion, menus par rôle, retour et déconnexion).
+- [x] Réutiliser les services métier et leurs contrôles de permissions, sans supprimer les commandes Click existantes.
+- [x] Permettre la consultation et les actions métier autorisées, dont la réattribution des clients sans commercial.
+- [x] Tester les parcours des trois rôles et les entrées invalides.
+- [x] Fiche `docs/revisions/09-menu-interactif.md`.
+Validation J9 (17/12/2026) : 82 tests réussis, couverture totale de 97 % (881 instructions, 26 non couvertes), couverture du menu de 97 %, Ruff et Black conformes. Navigation réelle en gestion vérifiée sur PostgreSQL (clients, contrats, retour et sortie). Les tests sur SQLite couvrent les trois rôles, le parcours métier complet, le départ et la réattribution, les refus d'accès, les saisies invalides et l'annulation sans signalement Sentry. Guide d'utilisation : `docs/menu.md`.
 
 ### J10 — Livraison et soutenance
 Branche : `docs/final-delivery`
@@ -132,7 +132,7 @@ Validation : dépôt public/partageable, installation documentée et démo repro
 | J6 | `feat/crud-operations` | Validé et fusionné | `2742867` (main) | `docs/revisions/06-crud.md` |
 | J7 | `feat/cli-interface` | Validé et fusionné | `31079f2` (main) | `docs/revisions/07-cli.md` |
 | J8 | `feat/security-logging` | Validé — contrôles finaux de sécurité en J10 | `ed74d0e` | `docs/revisions/08-securite-tests.md` et `docs/revisions/08-portefeuille-clients.md` |
-| J9 | `feat/interactive-menu` | En cours — menu et tests de parcours implémentés, validation locale à faire | — | — |
+| J9 | `feat/interactive-menu` | Validé | `6e20a9c` + documentation | `docs/revisions/09-menu-interactif.md` |
 | J10 | `docs/final-delivery` | À faire | — | — |
 
 ## Vigilance sécurité
