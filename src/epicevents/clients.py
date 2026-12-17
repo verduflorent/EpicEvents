@@ -78,3 +78,21 @@ def update_client(
         setattr(client, field, value)
     session.flush()
     return client
+
+
+def assign_client(
+    session: Session, actor: Employee, client_id: int, *, sales_id: int
+) -> Client:
+    """Assign or transfer a client and all their contracts (management only)."""
+    require_role(actor, "gestion")
+    client = session.get(Client, client_id)
+    if client is None:
+        raise ClientError("Client not found.")
+    sales = session.get(Employee, sales_id)
+    if sales is None or sales.department.name != "commercial":
+        raise ClientError("Commercial collaborator required.")
+    client.sales_contact = sales
+    for contract in client.contracts:
+        contract.sales_contact = sales
+    session.flush()
+    return client

@@ -86,6 +86,7 @@ Validation : 53 tests réussis sans avertissement de dépréciation, Ruff et Bla
 ### J8 — Sécurité, tests et Sentry
 Branche : `feat/security-logging`
 - [ ] Auditer permissions, validation, injection SQL, secrets et erreurs.
+- [ ] Valider sur PostgreSQL le départ d'un commercial, la conservation de son portefeuille sans attribution et sa réattribution par la gestion (migration 0003, tests de régression).
 - [ ] Compléter tests unitaires, intégration et parcours CLI ; mesurer couverture.
 - [ ] Intégrer Sentry pour exceptions inattendues et journalisation utile.
 - [ ] Journaliser créations/modifications de collaborateurs et signature des contrats si pertinente.
@@ -105,7 +106,7 @@ Validation : dépôt public/partageable, installation documentée et démo repro
 
 ## Matrice de permissions de référence
 - Tous les collaborateurs authentifiés : lecture de tous les clients, contrats et événements.
-- Gestion : CRUD collaborateurs (dont suppression), création/modification de tous les contrats, modification des événements et attribution du support.
+- Gestion : CRUD collaborateurs (dont suppression), création/modification de tous les contrats, modification des événements et attribution du support, réattribution du portefeuille clients et contrats à un commercial.
 - Commercial : création de clients avec attribution automatique, modification de ses clients, modification des contrats de ses clients, création d'événements pour ses clients ayant signé.
 - Support : modification des seuls événements attribués.
 - Filtres : gestion (sans support), commercial (contrats non signés / non payés), support (ses événements).

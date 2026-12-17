@@ -51,9 +51,14 @@ def test_constraints_protect_contract_amounts_and_event_dates():
         assert constraints == expected
 
 
-def test_support_assignment_is_optional():
-    assert Event.__table__.c.support_contact_id.nullable
-    assert not Client.__table__.c.sales_contact_id.nullable
+def test_business_assignments_are_optional():
+    for column in (
+        Event.__table__.c.support_contact_id,
+        Client.__table__.c.sales_contact_id,
+        Contract.__table__.c.sales_contact_id,
+    ):
+        assert column.nullable
+        assert next(iter(column.foreign_keys)).ondelete == "SET NULL"
     assert not Employee.__table__.c.department_id.nullable
 
 

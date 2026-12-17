@@ -222,7 +222,9 @@ def employee_delete_command(employee_id):
     with management_session() as (session, actor):
         employee = find_employee(session, employee_id)
         click.confirm(
-            f"Delete employee {employee.id} ({employee.full_name})?", abort=True
+            f"Delete employee {employee.id} ({employee.full_name})? "
+            "Their clients, contracts and events will be kept without this assignment.",
+            abort=True,
         )
         delete_employee(session, actor, employee)
     success("Employee deleted.")
@@ -248,10 +250,13 @@ def read_session():
 
 
 @cli.command("client-list")
-def client_list_command():
+@click.option(
+    "--unassigned", is_flag=True, help="Clients without a commercial (management only)."
+)
+def client_list_command(unassigned):
     """List all clients."""
     with read_session() as (session, actor):
-        rows = reads.list_clients(session, actor)
+        rows = reads.list_clients(session, actor, unassigned=unassigned)
         if not rows:
             click.echo("No clients found.")
             return
@@ -259,7 +264,13 @@ def client_list_command():
             "Clients",
             ("ID", "Name", "Email", "Company", "Commercial"),
             (
-                (c.id, c.full_name, c.email, c.company_name, c.sales_contact.full_name)
+                (
+                    c.id,
+                    c.full_name,
+                    c.email,
+                    c.company_name,
+                    c.sales_contact.full_name if c.sales_contact else "Unassigned",
+                )
                 for c in rows
             ),
         )
@@ -282,7 +293,7 @@ def contract_list_command(unsigned, unpaid):
                 (
                     c.id,
                     c.client.full_name,
-                    c.sales_contact.full_name,
+                    c.sales_contact.full_name if c.sales_contact else "Unassigned",
                     c.total_amount,
                     c.remaining_amount,
                     "Signed" if c.is_signed else "Unsigned",
@@ -378,6 +389,16 @@ def client_update_command(client_id, name, email, phone, company):
             company=company,
         )
     success("Client updated.")
+
+
+@cli.command("client-assign")
+@click.argument("client_id", type=int)
+@click.option("--sales-id", type=int, required=True)
+def client_assign_command(client_id, sales_id):
+    """Assign a client and their contracts to a commercial (management only)."""
+    with write_session() as (session, actor):
+        clients.assign_client(session, actor, client_id, sales_id=sales_id)
+    success("Client and contracts assigned.")
 
 
 @cli.command("contract-create")
@@ -502,7 +523,10 @@ def client_show_command(client_id):
                 ("Company", c.company_name),
                 ("Created", c.created_at),
                 ("Last contact", c.updated_at),
-                ("Commercial", c.sales_contact.full_name),
+                (
+                    "Commercial",
+                    c.sales_contact.full_name if c.sales_contact else "Unassigned",
+                ),
             ),
         )
 
@@ -521,7 +545,10 @@ def contract_show_command(contract_id):
                 ("ID", c.id),
                 ("Client ID", c.client_id),
                 ("Client", c.client.full_name),
-                ("Commercial", c.sales_contact.full_name),
+                (
+                    "Commercial",
+                    c.sales_contact.full_name if c.sales_contact else "Unassigned",
+                ),
                 ("Total", c.total_amount),
                 ("Remaining", c.remaining_amount),
                 ("Created", c.created_at),
