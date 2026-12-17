@@ -111,9 +111,7 @@ SECTIONS = {
     ),
     "Events": (
         Action("List events", "event-list"),
-        Action(
-            "Event details", "event-show", ("event_id",), previews=("event-list",)
-        ),
+        Action("Event details", "event-show", ("event_id",), previews=("event-list",)),
         Action(
             "Create event",
             "event-create",
