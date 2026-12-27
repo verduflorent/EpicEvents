@@ -12,6 +12,8 @@ Choisir le numéro affiché, puis saisir les champs demandés. Le numéro 0 revi
 
 Les identifiants sont affichés dans les listes avant les opérations qui les demandent. Une valeur laissée vide dans un formulaire de modification signifie « conserver la valeur existante ». Dans le champ Notes d'un événement, saisir un tiret seul permet de supprimer les notes. Les dates attendues sont en UTC, par exemple 2030-01-01T10:00:00.
 
+Si une liste nécessaire à une action est vide, le menu affiche le message « No clients/contracts/events found. » correspondant et revient au choix d'action sans demander d'identifiant. Pour une réattribution, seuls les collaborateurs du département cible sont proposés ; si aucun n'est disponible, le menu s'arrête également. Les créations indépendantes restent accessibles (par exemple créer le premier client).
+
 ## Menus par département
 
 | Ressource | Gestion | Commercial | Support |

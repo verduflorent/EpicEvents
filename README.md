@@ -149,7 +149,7 @@ poetry run alembic check
 
 Les tests d'intégration utilisent une base SQLite temporaire et un coffre simulé ; ils ne modifient pas les données PostgreSQL de travail. Sentry est désactivé pendant les tests. La connexion et les migrations PostgreSQL sont contrôlées séparément.
 
-Dernier résultat validé au J9 : 82 tests réussis, couverture totale de 97 %.
+Dernier résultat validé après le correctif des listes vides : 87 tests réussis, couverture totale de 98 % (Windows, Python 3.10.11).
 
 ## Auteur
 

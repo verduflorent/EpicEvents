@@ -171,17 +171,23 @@ def find_employee(session, employee_id):
 
 
 @cli.command("employee-list")
-def employee_list_command():
+@click.option("--department", type=click.Choice(DEPARTMENTS))
+def employee_list_command(department):
     """List collaborators (management only)."""
     with management_session() as (session, actor):
+        query = select(Employee)
+        if department is not None:
+            query = query.where(Employee.department.has(name=department))
+        rows = list(session.scalars(query.order_by(Employee.id)))
+        if not rows:
+            click.echo("No collaborators found.")
+            return False
         show_table(
             "Collaborators",
             ("ID", "Name", "Email", "Department"),
-            (
-                (e.id, e.full_name, e.email, e.department.name)
-                for e in session.scalars(select(Employee).order_by(Employee.id))
-            ),
+            ((e.id, e.full_name, e.email, e.department.name) for e in rows),
         )
+        return True
 
 
 @cli.command("employee-create")
@@ -268,7 +274,7 @@ def client_list_command(unassigned):
         rows = reads.list_clients(session, actor, unassigned=unassigned)
         if not rows:
             click.echo("No clients found.")
-            return
+            return False
         show_table(
             "Clients",
             ("ID", "Name", "Email", "Company", "Commercial"),
@@ -283,6 +289,7 @@ def client_list_command(unassigned):
                 for c in rows
             ),
         )
+        return True
 
 
 @cli.command("contract-list")
@@ -294,7 +301,7 @@ def contract_list_command(unsigned, unpaid):
         rows = reads.list_contracts(session, actor, unsigned=unsigned, unpaid=unpaid)
         if not rows:
             click.echo("No contracts found.")
-            return
+            return False
         show_table(
             "Contracts",
             ("ID", "Client", "Commercial", "Total", "Remaining", "Status"),
@@ -310,6 +317,7 @@ def contract_list_command(unsigned, unpaid):
                 for c in rows
             ),
         )
+        return True
 
 
 @cli.command("event-list")
@@ -323,7 +331,7 @@ def event_list_command(unassigned, assigned_to_me):
         )
         if not rows:
             click.echo("No events found.")
-            return
+            return False
         show_table(
             "Events",
             ("ID", "Name", "Client", "Start", "Support"),
@@ -338,6 +346,7 @@ def event_list_command(unassigned, assigned_to_me):
                 for e in rows
             ),
         )
+        return True
 
 
 @contextmanager

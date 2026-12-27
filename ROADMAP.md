@@ -116,6 +116,13 @@ Branche : `docs/final-delivery`
 - [x] Index des fiches de révision.
 Validation technique J10 : installation neuve Windows depuis GitHub et verrouillage Poetry valides, 82 tests réussis, 97 % de couverture, Black et Ruff conformes. Sur PostgreSQL de travail : connexion OK, migration 0003 en tête et `alembic check` sans nouvelles opérations. Les migrations n'ont pas été rejouées sur une seconde base vide lors de ce contrôle de livraison. Vérification des noms `.env` dans les fichiers suivis et l'historique : uniquement `.env.example`. Contrôles complémentaires de sécurité listés ci-dessus à confirmer.
 
+### Correctif avant soutenance — listes vides
+Branche : `fix/empty-menu-lists`
+- [x] Interrompre les actions interactives lorsque la liste préalable ne contient aucun enregistrement, sans demander d'identifiant ni créer de données.
+- [x] Filtrer les collaborateurs disponibles lors des affectations et couvrir les cas sans candidat.
+- [x] Ajouter les tests de non-régression et compléter le guide et la fiche J9.
+Validation du correctif : 87 tests réussis, couverture des instructions de 98 % (898 instructions, 22 non couvertes), Ruff et Black conformes sur Linux/Python 3.12 avec les versions verrouillées applicables. Sur Windows/Python 3.10.11 : 87 tests réussis, même couverture de 98 %, Black et Ruff conformes ; vérification manuelle du menu confirmée par Florent.
+
 ### Préparation de la soutenance (séparée, à faire ultérieurement)
 - [ ] Préparer le scénario de démonstration avec des données fictives.
 - [ ] Fiche `docs/revisions/10-soutenance.md` et support de présentation si nécessaire.
