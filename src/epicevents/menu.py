@@ -9,13 +9,19 @@ from rich.text import Text
 
 
 @dataclass(frozen=True)
+class Preview:
+    command: str
+    values: tuple[tuple[str, object], ...] = ()
+
+
+@dataclass(frozen=True)
 class Action:
     label: str
     command: str
     fields: tuple[str, ...] = ()
     roles: tuple[str, ...] = ()
     values: tuple[tuple[str, object], ...] = ()
-    previews: tuple[str, ...] = ()
+    previews: tuple[Preview, ...] = ()
 
 
 MANAGEMENT = ("gestion",)
@@ -34,7 +40,7 @@ SECTIONS = {
             "Client details",
             "client-show",
             ("client_id",),
-            previews=("client-list",),
+            previews=(Preview("client-list"),),
         ),
         Action(
             "Clients without a commercial",
@@ -47,7 +53,10 @@ SECTIONS = {
             "client-assign",
             ("client_id", "sales_id"),
             MANAGEMENT,
-            previews=("client-list", "employee-list"),
+            previews=(
+                Preview("client-list"),
+                Preview("employee-list", (("department", "commercial"),)),
+            ),
         ),
         Action("Create client", "client-create", CLIENT_FIELDS, SALES),
         Action(
@@ -55,7 +64,7 @@ SECTIONS = {
             "client-update",
             ("client_id",) + CLIENT_FIELDS,
             SALES,
-            previews=("client-list",),
+            previews=(Preview("client-list"),),
         ),
     ),
     "Contracts": (
@@ -64,21 +73,21 @@ SECTIONS = {
             "Contract details",
             "contract-show",
             ("contract_id",),
-            previews=("contract-list",),
+            previews=(Preview("contract-list"),),
         ),
         Action(
             "Create contract",
             "contract-create",
             ("client_id", "total", "remaining", "signed"),
             MANAGEMENT,
-            previews=("client-list",),
+            previews=(Preview("client-list"),),
         ),
         Action(
             "Update contract amounts",
             "contract-update",
             ("contract_id", "total", "remaining"),
             MANAGEMENT_SALES,
-            previews=("contract-list",),
+            previews=(Preview("contract-list"),),
         ),
         Action(
             "Sign contract",
@@ -86,7 +95,7 @@ SECTIONS = {
             ("contract_id",),
             MANAGEMENT_SALES,
             (("signed", True),),
-            ("contract-list",),
+            (Preview("contract-list"),),
         ),
         Action(
             "Mark contract unsigned",
@@ -94,7 +103,7 @@ SECTIONS = {
             ("contract_id",),
             MANAGEMENT_SALES,
             (("signed", False),),
-            ("contract-list",),
+            (Preview("contract-list"),),
         ),
         Action(
             "Unsigned contracts",
@@ -111,20 +120,25 @@ SECTIONS = {
     ),
     "Events": (
         Action("List events", "event-list"),
-        Action("Event details", "event-show", ("event_id",), previews=("event-list",)),
+        Action(
+            "Event details",
+            "event-show",
+            ("event_id",),
+            previews=(Preview("event-list"),),
+        ),
         Action(
             "Create event",
             "event-create",
             ("contract_id",) + EVENT_FIELDS,
             SALES,
-            previews=("contract-list",),
+            previews=(Preview("contract-list"),),
         ),
         Action(
             "Update event details",
             "event-update",
             ("event_id",) + EVENT_FIELDS,
             MANAGEMENT_SUPPORT,
-            previews=("event-list",),
+            previews=(Preview("event-list"),),
         ),
         Action(
             "Events without support",
@@ -137,7 +151,10 @@ SECTIONS = {
             "event-update",
             ("event_id", "support_id"),
             MANAGEMENT,
-            previews=("event-list", "employee-list"),
+            previews=(
+                Preview("event-list"),
+                Preview("employee-list", (("department", "support"),)),
+            ),
         ),
         Action(
             "Remove support assignment",
@@ -145,7 +162,7 @@ SECTIONS = {
             ("event_id",),
             MANAGEMENT,
             values=(("unassign", True),),
-            previews=("event-list",),
+            previews=(Preview("event-list"),),
         ),
         Action(
             "My assigned events",
@@ -167,14 +184,14 @@ SECTIONS = {
             "employee-update",
             ("employee_id", "name", "email", "department"),
             MANAGEMENT,
-            previews=("employee-list",),
+            previews=(Preview("employee-list"),),
         ),
         Action(
             "Delete collaborator",
             "employee-delete",
             ("employee_id",),
             MANAGEMENT,
-            previews=("employee-list",),
+            previews=(Preview("employee-list"),),
         ),
     ),
 }
@@ -253,7 +270,12 @@ def _execute(ctx, action):
     """Use Click's command callback and default values for every menu action."""
     try:
         for preview in action.previews:
-            ctx.invoke(_command(ctx, preview))
+            # List callbacks return False when no record can be selected.
+            if (
+                ctx.invoke(_command(ctx, preview.command), **dict(preview.values))
+                is False
+            ):
+                return
         command = _command(ctx, action.command)
         values = dict(action.values)
         for name in action.fields:
