@@ -41,7 +41,11 @@ La gestion peut notamment réattribuer un client dont le commercial est parti, t
 
 Ces corrections ont des tests de non-régression.
 
-## Résultats
+## Correctif : listes vides
+
+Auparavant, une liste vide affichait un message mais le menu continuait à demander un identifiant. Les commandes de liste retournent désormais un booléen au menu : `False` si aucun résultat et `True` si un tableau a été affiché. `_execute()` arrête l'action dès qu'un aperçu ne contient aucun résultat. La réattribution filtre aussi les collaborateurs par département. Les commandes autonomes gardent leurs messages d'erreur et les contrôles métier restent en place. Aucun enregistrement n'est créé par ces lectures.
+
+## Résultats du jalon initial
 
 - 82 tests réussis.
 - 97 % de couverture totale et 97 % pour le module menu.
@@ -50,6 +54,8 @@ Ces corrections ont des tests de non-régression.
 - Les trois rôles et le parcours complet sont vérifiés par des tests d'intégration sur SQLite temporaire.
 
 La couverture indique la proportion d'instructions exécutées par les tests ; elle ne prouve pas l'absence de tous les bugs.
+
+Après le correctif des listes vides : 87 tests réussis et 98 % de couverture totale sur Linux/Python 3.12. Contrôle manuel sur PostgreSQL à effectuer.
 
 ## Questions de soutenance
 
