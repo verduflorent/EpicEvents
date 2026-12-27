@@ -55,7 +55,7 @@ Auparavant, une liste vide affichait un message mais le menu continuait à deman
 
 La couverture indique la proportion d'instructions exécutées par les tests ; elle ne prouve pas l'absence de tous les bugs.
 
-Après le correctif des listes vides : 87 tests réussis et 98 % de couverture totale sur Linux/Python 3.12. Contrôle manuel sur PostgreSQL à effectuer.
+Après le correctif des listes vides : 87 tests réussis et 98 % de couverture totale sur Linux/Python 3.12. Même résultat sur Windows/Python 3.10.11 ; contrôle manuel du menu confirmé par Florent.
 
 ## Questions de soutenance
 
