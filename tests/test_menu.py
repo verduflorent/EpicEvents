@@ -1,12 +1,14 @@
 """Interactive menus use real CLI commands and an isolated credential store."""
 
+from datetime import datetime, timezone
+
 import pytest
 from click.testing import CliRunner
 from sqlalchemy import create_engine, event, select
 from sqlalchemy.orm import Session
 
-from epicevents import auth, cli, clients, contracts, monitoring, session_store
-from epicevents.employees import bootstrap_manager, create_employee
+from epicevents import auth, cli, clients, contracts, events, monitoring, session_store
+from epicevents.employees import bootstrap_manager, create_employee, delete_employee
 from epicevents.models import Base, Client, Contract, Employee, Event
 
 PASSWORD = "temporary-test-password"
@@ -250,3 +252,130 @@ def test_employee_forms_and_optional_input_validation(environment):
         new_employee = session.get(Employee, new_id)
         assert new_employee.full_name == "Renamed Collaborator"
         assert new_employee.department.name == "support"
+
+
+@pytest.mark.parametrize(
+    "email, choices, expected",
+    [
+        (
+            "admin@example.test",
+            (1, 2, 4, 0, 2, 2, 3, 4, 5, 6, 0, 3, 2, 3, 5, 6, 0, 0),
+            (3, 4, 4),
+        ),
+        (
+            "sales@example.test",
+            (1, 2, 4, 0, 2, 2, 3, 4, 5, 0, 3, 2, 3, 0, 0),
+            (2, 5, 1),
+        ),
+        (
+            "support@example.test",
+            (1, 2, 0, 2, 2, 0, 3, 2, 3, 4, 0, 0),
+            (1, 1, 3),
+        ),
+    ],
+)
+def test_empty_previews_return_to_menu_without_requesting_ids(
+    environment, email, choices, expected
+):
+    engine, tokens, _ = environment
+    login_as(engine, tokens, email)
+    output = run_menu(*choices)
+    for resource, count in zip(("clients", "contracts", "events"), expected):
+        assert output.count(f"No {resource} found.") == count
+    for prompt in ("Client ID:", "Contract ID:", "Event ID:", "Collaborator ID:"):
+        assert prompt not in output
+    assert "Error:" not in output
+    with Session(engine) as session:
+        for model in (Client, Contract, Event):
+            assert session.scalar(select(model)) is None
+
+
+def test_missing_assignment_candidates_do_not_prompt_for_ids(environment):
+    engine, tokens, ids = environment
+    with Session(engine) as session, session.begin():
+        manager = session.get(Employee, ids["gestion"])
+        sales = session.get(Employee, ids["sales"])
+        client = clients.create_client(
+            session,
+            sales,
+            name="Portfolio",
+            email="portfolio@example.test",
+            phone="0102030405",
+            company="Company",
+        )
+        contract = contracts.create_contract(
+            session,
+            manager,
+            client.id,
+            total_amount=100,
+            remaining_amount=0,
+            is_signed=True,
+        )
+        booking = events.create_event(
+            session,
+            sales,
+            contract.id,
+            name="Booking",
+            starts_at=datetime(2030, 1, 1, 10, tzinfo=timezone.utc),
+            ends_at=datetime(2030, 1, 1, 12, tzinfo=timezone.utc),
+            location="Hall",
+            attendees=10,
+        )
+        client_id, event_id = client.id, booking.id
+        for key in ("sales", "replacement", "support"):
+            delete_employee(session, manager, session.get(Employee, ids[key]))
+    login_as(engine, tokens, "admin@example.test")
+    output = run_menu(1, 4, 0, 3, 5, 0, 0)
+    assert output.count("No collaborators found.") == 2
+    for prompt in (
+        "Client ID:",
+        "New commercial ID:",
+        "Event ID:",
+        "Support collaborator ID:",
+    ):
+        assert prompt not in output
+    assert "Error:" not in output
+    with Session(engine) as session:
+        assert session.get(Client, client_id).sales_contact_id is None
+        assert session.get(Event, event_id).support_contact_id is None
+
+
+def test_empty_lists_and_unknown_ids_are_simple_messages(environment):
+    engine, tokens, _ = environment
+    login_as(engine, tokens, "admin@example.test")
+    runner = CliRunner()
+    for resource in ("client", "contract", "event"):
+        result = runner.invoke(cli.cli, [f"{resource}-list"])
+        assert result.exit_code == 0
+        assert result.output.strip() == f"No {resource}s found."
+        result = runner.invoke(cli.cli, [f"{resource}-show", "999"])
+        assert result.exit_code == 1
+        assert result.output.strip() == f"Error: {resource.capitalize()} not found."
+    result = runner.invoke(
+        cli.cli, ["contract-create", "999", "--total", "100", "--remaining", "0"]
+    )
+    assert result.exit_code == 1
+    assert result.output.strip() == "Error: Client not found."
+    login_as(engine, tokens, "sales@example.test")
+    result = runner.invoke(
+        cli.cli,
+        [
+            "event-create",
+            "999",
+            "--name",
+            "Booking",
+            "--start",
+            "2030-01-01T10:00:00",
+            "--end",
+            "2030-01-01T12:00:00",
+            "--location",
+            "Hall",
+            "--attendees",
+            "10",
+        ],
+    )
+    assert result.exit_code == 1
+    assert result.output.strip() == "Error: Contract not found."
+    with Session(engine) as session:
+        for model in (Client, Contract, Event):
+            assert session.scalar(select(model)) is None
